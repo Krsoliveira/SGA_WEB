@@ -1,0 +1,45 @@
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.health import router as health_router
+from app.core.config import Settings, get_settings
+from app.core.errors import register_exception_handlers
+from app.core.security_headers import SecurityHeadersMiddleware
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Fábrica da aplicação FastAPI com middlewares defensivos e contratos RFC 9457."""
+    cfg = settings or get_settings()
+    exibir_docs = cfg.environment in ("development", "test")
+
+    app = FastAPI(
+        title=cfg.app_name,
+        version=cfg.app_version,
+        debug=cfg.debug,
+        docs_url=f"{cfg.api_v1_prefix}/docs" if exibir_docs else None,
+        redoc_url=f"{cfg.api_v1_prefix}/redoc" if exibir_docs else None,
+        openapi_url=f"{cfg.api_v1_prefix}/openapi.json" if exibir_docs else None,
+    )
+
+    register_exception_handlers(app)
+
+    # SecurityHeadersMiddleware fica interno ao CORSMiddleware para que respostas
+    # 4xx/429/500 também recebam cabeçalhos CORS nas origens autorizadas.
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        is_production=cfg.environment == "production",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept"],
+        expose_headers=["Retry-After", "Content-Disposition"],
+    )
+
+    api_v1 = APIRouter(prefix=cfg.api_v1_prefix)
+    api_v1.include_router(health_router)
+    app.include_router(api_v1)
+
+    return app
