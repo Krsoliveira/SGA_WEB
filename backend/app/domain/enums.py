@@ -1,0 +1,46 @@
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    ADMIN = "ADMIN"
+    MANAGER = "MANAGER"
+    AUDITOR = "AUDITOR"
+
+
+class StatusAuditoria(StrEnum):
+    EM_ELABORACAO = "EM_ELABORACAO"
+    PENDENTE_REVISAO = "PENDENTE_REVISAO"
+    APROVADO = "APROVADO"
+    CONCLUIDO = "CONCLUIDO"
+
+
+class SituacaoAtividade(StrEnum):
+    PENDENTE = "PENDENTE"
+    SEM_IRREGULARIDADES = "SEM_IRREGULARIDADES"
+    SEM_IRREGULARIDADES_COM_RESSALVA = "SEM_IRREGULARIDADES_COM_RESSALVA"
+    IRREGULARIDADE_LEVE = "IRREGULARIDADE_LEVE"
+    IRREGULARIDADE_GRAVE = "IRREGULARIDADE_GRAVE"
+    FRAUDE = "FRAUDE"
+
+
+SITUACOES_QUE_EXIGEM_PLANO_ACAO: frozenset[SituacaoAtividade] = frozenset(
+    {
+        SituacaoAtividade.SEM_IRREGULARIDADES_COM_RESSALVA,
+        SituacaoAtividade.IRREGULARIDADE_LEVE,
+        SituacaoAtividade.IRREGULARIDADE_GRAVE,
+        SituacaoAtividade.FRAUDE,
+    }
+)
+
+
+class StatusPOP(StrEnum):
+    RASCUNHO = "RASCUNHO"
+    PENDENTE_REVISAO = "PENDENTE_REVISAO"
+    PUBLICADO = "PUBLICADO"
+    ARQUIVADO = "ARQUIVADO"
+
+
+class TipoBlocoPOP(StrEnum):
+    TEXTO = "TEXTO"
+    ALERTA = "ALERTA"
+    TITULO_SECAO = "TITULO_SECAO"

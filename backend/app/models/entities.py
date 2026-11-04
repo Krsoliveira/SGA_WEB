@@ -1,0 +1,310 @@
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.domain.enums import (
+    Role,
+    SituacaoAtividade,
+    StatusAuditoria,
+    StatusPOP,
+    TipoBlocoPOP,
+)
+from app.models.base import Base, utc_now
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
+    nome_completo: Mapped[str] = mapped_column(String(120), nullable=False)
+    username: Mapped[str] = mapped_column(String(60), unique=True, nullable=False)
+    senha_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    role: Mapped[Role] = mapped_column(
+        Enum(Role, native_enum=False, length=20),
+        default=Role.AUDITOR,
+        nullable=False,
+    )
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    gerente_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    gerente: Mapped["Usuario | None"] = relationship(
+        "Usuario",
+        remote_side="Usuario.id",
+        back_populates="equipe",
+    )
+    equipe: Mapped[list["Usuario"]] = relationship("Usuario", back_populates="gerente")
+
+
+class Filial(Base):
+    __tablename__ = "filiais"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    cidade: Mapped[str] = mapped_column(String(100), nullable=False)
+    ativa: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    auditorias: Mapped[list["Auditoria"]] = relationship("Auditoria", back_populates="filial")
+
+
+class Categoria(Base):
+    __tablename__ = "categorias"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    ativa: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    pops: Mapped[list["POP"]] = relationship("POP", back_populates="categoria")
+    auditorias: Mapped[list["Auditoria"]] = relationship("Auditoria", back_populates="categoria")
+
+
+class SequenciaRelatorioAnual(Base):
+    """Controla a numeração anual imutável (ex.: 2026.0001) por exercício UTC."""
+
+    __tablename__ = "sequencias_relatorio_anual"
+
+    ano: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ultimo_numero: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class POP(Base):
+    __tablename__ = "pops"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[StatusPOP] = mapped_column(
+        Enum(StatusPOP, native_enum=False, length=30),
+        default=StatusPOP.RASCUNHO,
+        index=True,
+        nullable=False,
+    )
+    categoria_id: Mapped[int] = mapped_column(
+        ForeignKey("categorias.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    autor_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    categoria: Mapped["Categoria"] = relationship("Categoria", back_populates="pops")
+    autor: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[autor_id])
+    passos: Mapped[list["PassoPOP"]] = relationship(
+        "PassoPOP",
+        back_populates="pop",
+        cascade="all, delete-orphan",
+        order_by="PassoPOP.ordem",
+    )
+
+
+class PassoPOP(Base):
+    __tablename__ = "passos_pop"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pop_id: Mapped[int] = mapped_column(
+        ForeignKey("pops.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    tipo: Mapped[TipoBlocoPOP] = mapped_column(
+        Enum(TipoBlocoPOP, native_enum=False, length=30),
+        default=TipoBlocoPOP.TEXTO,
+        nullable=False,
+    )
+    conteudo: Mapped[str] = mapped_column(Text, nullable=False)
+    ordem: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    pop: Mapped["POP"] = relationship("POP", back_populates="passos")
+
+
+class Auditoria(Base):
+    __tablename__ = "auditorias"
+    __table_args__ = (
+        UniqueConstraint(
+            "ano_exercicio",
+            "numero_sequencial",
+            name="uq_auditorias_exercicio_sequencial",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo_relatorio: Mapped[str] = mapped_column(
+        String(20), unique=True, index=True, nullable=False
+    )
+    ano_exercicio: Mapped[int] = mapped_column(Integer, nullable=False)
+    numero_sequencial: Mapped[int] = mapped_column(Integer, nullable=False)
+    data_inicio: Mapped[date] = mapped_column(Date, nullable=False)
+    data_final: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[StatusAuditoria] = mapped_column(
+        Enum(StatusAuditoria, native_enum=False, length=30),
+        default=StatusAuditoria.EM_ELABORACAO,
+        index=True,
+        nullable=False,
+    )
+    notas_revisao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contexto_apresentacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    categoria_id: Mapped[int] = mapped_column(
+        ForeignKey("categorias.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    realizado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    aprovado_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+    concluido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    categoria: Mapped["Categoria"] = relationship("Categoria", back_populates="auditorias")
+    filial: Mapped["Filial"] = relationship("Filial", back_populates="auditorias")
+    realizado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[realizado_por_id])
+    aprovado_por: Mapped["Usuario | None"] = relationship("Usuario", foreign_keys=[aprovado_por_id])
+    atividades: Mapped[list["AtividadeAuditoria"]] = relationship(
+        "AtividadeAuditoria",
+        back_populates="auditoria",
+        cascade="all, delete-orphan",
+        order_by="AtividadeAuditoria.id",
+    )
+    anexos: Mapped[list["AnexoAuditoria"]] = relationship(
+        "AnexoAuditoria",
+        back_populates="auditoria",
+        cascade="all, delete-orphan",
+        order_by="AnexoAuditoria.id",
+    )
+
+
+class AtividadeAuditoria(Base):
+    __tablename__ = "atividades_auditoria"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    auditoria_id: Mapped[int] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    pop_origem_id: Mapped[int | None] = mapped_column(
+        ForeignKey("pops.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    realizado_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    atividade_desc: Mapped[str] = mapped_column(String(300), nullable=False)
+    testes_realizados: Mapped[str | None] = mapped_column(Text, nullable=True)
+    observacao_resumo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    nao_conformidade: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recomendacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    situacao: Mapped[SituacaoAtividade] = mapped_column(
+        Enum(SituacaoAtividade, native_enum=False, length=40),
+        default=SituacaoAtividade.PENDENTE,
+        nullable=False,
+    )
+    periodo_inicio: Mapped[date | None] = mapped_column(Date, nullable=True)
+    periodo_fim: Mapped[date | None] = mapped_column(Date, nullable=True)
+    extensao_exames: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    criterio_amostragem: Mapped[str | None] = mapped_column(Text, nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    auditoria: Mapped["Auditoria"] = relationship("Auditoria", back_populates="atividades")
+    realizado_por: Mapped["Usuario | None"] = relationship(
+        "Usuario", foreign_keys=[realizado_por_id]
+    )
+
+
+class AnexoAuditoria(Base):
+    __tablename__ = "anexos_auditoria"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    auditoria_id: Mapped[int] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    enviado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    nome_original: Mapped[str] = mapped_column(String(255), nullable=False)
+    nome_armazenado: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    tamanho_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    auditoria: Mapped["Auditoria"] = relationship("Auditoria", back_populates="anexos")
+    enviado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[enviado_por_id])
+
+
+class TrilhaAuditoria(Base):
+    """Registro append-only de transições críticas e ações administrativas."""
+
+    __tablename__ = "trilhas_auditoria"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entidade: Mapped[str] = mapped_column(String(50), index=True, nullable=False)
+    entidade_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    acao: Mapped[str] = mapped_column(String(60), nullable=False)
+    ator_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    detalhes: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
