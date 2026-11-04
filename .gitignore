@@ -7,6 +7,10 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 .env
 .env.*
 !.env.example
