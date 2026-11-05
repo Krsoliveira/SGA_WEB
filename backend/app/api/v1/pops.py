@@ -151,4 +151,3 @@ def delete_pop(
     session: DbSessionDep,
 ) -> None:
     excluir_pop_rascunho(session, ator=usuario_atual, pop_id=pop_id)
-

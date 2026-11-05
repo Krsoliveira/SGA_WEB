@@ -69,4 +69,3 @@ class POPResumoOutput(OrmOutputSchema):
 
 class POPDetalheOutput(POPResumoOutput):
     passos: list[PassoPOPOutput]
-

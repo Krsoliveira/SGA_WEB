@@ -124,4 +124,3 @@ def validar_exclusao_fisica_pop(
             "não podem ser excluídos fisicamente; utilize o arquivamento."
         )
         raise ConflitoDeEstadoError(msg)
-
