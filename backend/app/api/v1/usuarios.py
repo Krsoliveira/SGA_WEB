@@ -74,4 +74,3 @@ def patch_usuario(
         dados=dados,
     )
     return UsuarioOutput.model_validate(atualizado)
-

@@ -54,4 +54,3 @@ def atualizar_minha_senha(
         dados=dados,
         ip_origem=ip_cliente,
     )
-

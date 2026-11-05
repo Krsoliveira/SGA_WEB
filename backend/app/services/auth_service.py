@@ -71,4 +71,3 @@ def alterar_propria_senha(
         detalhes={"ip_origem": ip_origem},
     )
     session.commit()
-

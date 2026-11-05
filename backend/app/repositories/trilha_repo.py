@@ -24,4 +24,3 @@ def registrar_trilha_auditoria(
     )
     session.add(registro)
     return registro
-

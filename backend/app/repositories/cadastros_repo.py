@@ -88,4 +88,3 @@ def listar_categorias_paginadas(
 
     stmt = stmt.order_by(Categoria.nome.asc(), Categoria.id.asc())
     return paginar_consulta(session, stmt, page=page, size=size)
-
