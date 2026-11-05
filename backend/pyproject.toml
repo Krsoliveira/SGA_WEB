@@ -60,6 +60,11 @@ plugins = ["pydantic.mypy"]
 mypy_path = "$MYPY_CONFIG_FILE_DIR"
 files = ["$MYPY_CONFIG_FILE_DIR/app", "$MYPY_CONFIG_FILE_DIR/tests"]
 
+# ReportLab não publica tipos; o isolamento fica restrito ao pacote de terceiros.
+[[tool.mypy.overrides]]
+module = ["reportlab", "reportlab.*"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 source = ["app"]
 branch = true
