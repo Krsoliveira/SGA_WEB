@@ -1,0 +1,174 @@
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.domain.enums import SituacaoAtividade, StatusAuditoria
+from app.models.entities import Auditoria
+from app.schemas.common import OrmOutputSchema, StrictInputSchema
+
+MAX_TEXTO_LONGO = 10_000
+
+
+def _validar_periodo(inicio: date | None, fim: date | None) -> None:
+    if inicio is not None and fim is not None and fim < inicio:
+        raise ValueError("O fim do período não pode ser anterior ao início.")
+
+
+class AuditoriaCreateRequest(StrictInputSchema):
+    categoria_id: int = Field(..., gt=0)
+    filial_id: int = Field(..., gt=0)
+    data_inicio: date
+    realizado_por_id: int | None = Field(default=None, gt=0)
+
+
+class AuditoriaUpdateRequest(StrictInputSchema):
+    data_inicio: date | None = None
+    data_final: date | None = None
+
+
+class AprovarAuditoriaRequest(StrictInputSchema):
+    justificativa_override: str | None = Field(default=None, max_length=2_000)
+
+
+class RejeitarAuditoriaRequest(StrictInputSchema):
+    notas_revisao: str = Field(..., min_length=1, max_length=MAX_TEXTO_LONGO)
+
+
+class ConcluirAuditoriaRequest(StrictInputSchema):
+    contexto_apresentacao: str = Field(..., min_length=1, max_length=MAX_TEXTO_LONGO)
+    forcar_conclusao: bool = False
+    justificativa_forcada: str | None = Field(default=None, max_length=2_000)
+
+
+class AtividadeCreateRequest(StrictInputSchema):
+    atividade_desc: str = Field(..., min_length=3, max_length=300)
+    testes_realizados: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    observacao_resumo: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    nao_conformidade: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    recomendacao: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    situacao: SituacaoAtividade = SituacaoAtividade.PENDENTE
+    periodo_inicio: date | None = None
+    periodo_fim: date | None = None
+    extensao_exames: str | None = Field(default=None, max_length=200)
+    criterio_amostragem: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+
+    @model_validator(mode="after")
+    def validar_periodo(self) -> "AtividadeCreateRequest":
+        _validar_periodo(self.periodo_inicio, self.periodo_fim)
+        return self
+
+
+class AtividadeUpdateRequest(StrictInputSchema):
+    atividade_desc: str | None = Field(default=None, min_length=3, max_length=300)
+    testes_realizados: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    observacao_resumo: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    nao_conformidade: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    recomendacao: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    situacao: SituacaoAtividade | None = None
+    periodo_inicio: date | None = None
+    periodo_fim: date | None = None
+    extensao_exames: str | None = Field(default=None, max_length=200)
+    criterio_amostragem: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+
+    @field_validator("situacao")
+    @classmethod
+    def situacao_nao_nula(cls, valor: SituacaoAtividade | None) -> SituacaoAtividade | None:
+        return valor
+
+
+class AtividadeOutput(OrmOutputSchema):
+    id: int
+    auditoria_id: int
+    pop_origem_id: int | None
+    realizado_por_id: int | None
+    atividade_desc: str
+    testes_realizados: str | None
+    observacao_resumo: str | None
+    nao_conformidade: str | None
+    recomendacao: str | None
+    situacao: SituacaoAtividade
+    periodo_inicio: date | None
+    periodo_fim: date | None
+    extensao_exames: str | None
+    criterio_amostragem: str | None
+    criado_em: datetime
+    atualizado_em: datetime
+
+
+class AnexoOutput(OrmOutputSchema):
+    id: int
+    auditoria_id: int
+    enviado_por_id: int
+    nome_original: str
+    content_type: str
+    tamanho_bytes: int
+    criado_em: datetime
+
+
+class AuditoriaResumoOutput(BaseModel):
+    id: int
+    codigo_relatorio: str
+    ano_exercicio: int
+    numero_sequencial: int
+    data_inicio: date
+    data_final: date | None
+    status: StatusAuditoria
+    categoria_id: int
+    categoria_nome: str
+    filial_id: int
+    filial_nome: str
+    realizado_por_id: int
+    realizado_por_nome: str
+    aprovado_por_id: int | None
+    criado_em: datetime
+    atualizado_em: datetime
+    concluido_em: datetime | None
+
+
+class AuditoriaDetalheOutput(AuditoriaResumoOutput):
+    notas_revisao: str | None
+    contexto_apresentacao: str | None
+    atividades: list[AtividadeOutput]
+    anexos: list[AnexoOutput]
+
+
+class DashboardResumoOutput(BaseModel):
+    total: int
+    em_elaboracao: int
+    pendente_revisao: int
+    aprovado: int
+    concluido: int
+
+
+def montar_resumo(auditoria: Auditoria) -> AuditoriaResumoOutput:
+    return AuditoriaResumoOutput(
+        id=auditoria.id,
+        codigo_relatorio=auditoria.codigo_relatorio,
+        ano_exercicio=auditoria.ano_exercicio,
+        numero_sequencial=auditoria.numero_sequencial,
+        data_inicio=auditoria.data_inicio,
+        data_final=auditoria.data_final,
+        status=auditoria.status,
+        categoria_id=auditoria.categoria_id,
+        categoria_nome=auditoria.categoria.nome,
+        filial_id=auditoria.filial_id,
+        filial_nome=auditoria.filial.nome,
+        realizado_por_id=auditoria.realizado_por_id,
+        realizado_por_nome=auditoria.realizado_por.nome_completo,
+        aprovado_por_id=auditoria.aprovado_por_id,
+        criado_em=auditoria.criado_em,
+        atualizado_em=auditoria.atualizado_em,
+        concluido_em=auditoria.concluido_em,
+    )
+
+
+def montar_detalhe(auditoria: Auditoria) -> AuditoriaDetalheOutput:
+    resumo = montar_resumo(auditoria)
+    return AuditoriaDetalheOutput(
+        **resumo.model_dump(),
+        notas_revisao=auditoria.notas_revisao,
+        contexto_apresentacao=auditoria.contexto_apresentacao,
+        atividades=[AtividadeOutput.model_validate(a) for a in auditoria.atividades],
+        anexos=[AnexoOutput.model_validate(a) for a in auditoria.anexos],
+    )
+
