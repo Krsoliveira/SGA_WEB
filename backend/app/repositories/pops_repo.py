@@ -70,4 +70,3 @@ def listar_pops_paginados(
 
     stmt = stmt.order_by(POP.atualizado_em.desc(), POP.id.desc())
     return paginar_consulta(session, stmt, page=page, size=size)
-
