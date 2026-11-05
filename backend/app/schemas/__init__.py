@@ -8,6 +8,15 @@ from app.schemas.cadastros import (
     FilialUpdateRequest,
 )
 from app.schemas.common import PaginaResponse
+from app.schemas.pops import (
+    PassoPOPInput,
+    PassoPOPOutput,
+    POPCreateRequest,
+    POPDetalheOutput,
+    POPResumoOutput,
+    POPSubstituirPassosRequest,
+    POPUpdateRequest,
+)
 from app.schemas.usuarios import UsuarioAdminUpdateRequest, UsuarioCreateRequest, UsuarioOutput
 
 __all__ = [
@@ -19,10 +28,16 @@ __all__ = [
     "FilialOutput",
     "FilialUpdateRequest",
     "LoginRequest",
+    "POPCreateRequest",
+    "POPDetalheOutput",
+    "POPResumoOutput",
+    "POPSubstituirPassosRequest",
+    "POPUpdateRequest",
     "PaginaResponse",
+    "PassoPOPInput",
+    "PassoPOPOutput",
     "TokenResponse",
     "UsuarioAdminUpdateRequest",
     "UsuarioCreateRequest",
     "UsuarioOutput",
 ]
-
