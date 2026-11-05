@@ -1,0 +1,207 @@
+from sqlalchemy.orm import Session
+
+from app.core.errors import AcessoNegadoError, ConflitoDeEstadoError, RecursoNaoEncontradoError
+from app.domain.enums import Role
+from app.models.entities import Categoria, Filial, Usuario
+from app.repositories.cadastros_repo import (
+    buscar_categoria_por_id,
+    buscar_filial_por_id,
+    existe_categoria_com_nome,
+    existe_filial_com_nome,
+    listar_categorias_paginadas,
+    listar_filiais_paginadas,
+)
+from app.repositories.query_utils import DEFAULT_PAGE_SIZE, PaginaResultado
+from app.repositories.trilha_repo import registrar_trilha_auditoria
+from app.schemas.cadastros import (
+    CategoriaCreateRequest,
+    CategoriaUpdateRequest,
+    FilialCreateRequest,
+    FilialUpdateRequest,
+)
+
+
+def _exigir_gestor_organizacional(ator: Usuario) -> None:
+    if ator.role not in (Role.ADMIN, Role.MANAGER):
+        msg = "Apenas gerentes e administradores podem gerenciar filiais e categorias."
+        raise AcessoNegadoError(msg)
+
+
+def listar_filiais(
+    session: Session,
+    *,
+    page: int = 1,
+    size: int = DEFAULT_PAGE_SIZE,
+    busca: str | None = None,
+    ativa: bool | None = None,
+) -> PaginaResultado[Filial]:
+    return listar_filiais_paginadas(
+        session,
+        page=page,
+        size=size,
+        busca=busca,
+        ativa=ativa,
+    )
+
+
+def criar_filial(
+    session: Session,
+    *,
+    ator: Usuario,
+    dados: FilialCreateRequest,
+) -> Filial:
+    _exigir_gestor_organizacional(ator)
+
+    if existe_filial_com_nome(session, dados.nome):
+        raise ConflitoDeEstadoError("Já existe uma filial cadastrada com este nome.")
+
+    filial = Filial(
+        nome=dados.nome,
+        cidade=dados.cidade,
+        ativa=dados.ativa,
+    )
+    session.add(filial)
+    session.flush()
+
+    registrar_trilha_auditoria(
+        session,
+        entidade="Filial",
+        entidade_id=filial.id,
+        acao="CRIAR_FILIAL",
+        ator_id=ator.id,
+        detalhes={"nome": filial.nome, "cidade": filial.cidade, "ativa": filial.ativa},
+    )
+    session.commit()
+    session.refresh(filial)
+    return filial
+
+
+def atualizar_filial(
+    session: Session,
+    *,
+    ator: Usuario,
+    filial_id: int,
+    dados: FilialUpdateRequest,
+) -> Filial:
+    _exigir_gestor_organizacional(ator)
+
+    filial = buscar_filial_por_id(session, filial_id)
+    if filial is None:
+        raise RecursoNaoEncontradoError("Filial não encontrada.")
+
+    campos_enviados = dados.model_fields_set
+    if (
+        "nome" in campos_enviados
+        and dados.nome is not None
+        and existe_filial_com_nome(session, dados.nome, ignorar_id=filial.id)
+    ):
+        raise ConflitoDeEstadoError("Já existe outra filial cadastrada com este nome.")
+
+    if "nome" in campos_enviados and dados.nome is not None:
+        filial.nome = dados.nome
+    if "cidade" in campos_enviados and dados.cidade is not None:
+        filial.cidade = dados.cidade
+    if "ativa" in campos_enviados and dados.ativa is not None:
+        filial.ativa = dados.ativa
+
+    session.flush()
+    registrar_trilha_auditoria(
+        session,
+        entidade="Filial",
+        entidade_id=filial.id,
+        acao="ATUALIZAR_FILIAL",
+        ator_id=ator.id,
+        detalhes={"campos_alterados": sorted(campos_enviados)},
+    )
+    session.commit()
+    session.refresh(filial)
+    return filial
+
+
+def listar_categorias(
+    session: Session,
+    *,
+    page: int = 1,
+    size: int = DEFAULT_PAGE_SIZE,
+    busca: str | None = None,
+    ativa: bool | None = None,
+) -> PaginaResultado[Categoria]:
+    return listar_categorias_paginadas(
+        session,
+        page=page,
+        size=size,
+        busca=busca,
+        ativa=ativa,
+    )
+
+
+def criar_categoria(
+    session: Session,
+    *,
+    ator: Usuario,
+    dados: CategoriaCreateRequest,
+) -> Categoria:
+    _exigir_gestor_organizacional(ator)
+
+    if existe_categoria_com_nome(session, dados.nome):
+        raise ConflitoDeEstadoError("Já existe uma categoria cadastrada com este nome.")
+
+    categoria = Categoria(
+        nome=dados.nome,
+        ativa=dados.ativa,
+    )
+    session.add(categoria)
+    session.flush()
+
+    registrar_trilha_auditoria(
+        session,
+        entidade="Categoria",
+        entidade_id=categoria.id,
+        acao="CRIAR_CATEGORIA",
+        ator_id=ator.id,
+        detalhes={"nome": categoria.nome, "ativa": categoria.ativa},
+    )
+    session.commit()
+    session.refresh(categoria)
+    return categoria
+
+
+def atualizar_categoria(
+    session: Session,
+    *,
+    ator: Usuario,
+    categoria_id: int,
+    dados: CategoriaUpdateRequest,
+) -> Categoria:
+    _exigir_gestor_organizacional(ator)
+
+    categoria = buscar_categoria_por_id(session, categoria_id)
+    if categoria is None:
+        raise RecursoNaoEncontradoError("Categoria não encontrada.")
+
+    campos_enviados = dados.model_fields_set
+    if (
+        "nome" in campos_enviados
+        and dados.nome is not None
+        and existe_categoria_com_nome(session, dados.nome, ignorar_id=categoria.id)
+    ):
+        raise ConflitoDeEstadoError("Já existe outra categoria cadastrada com este nome.")
+
+    if "nome" in campos_enviados and dados.nome is not None:
+        categoria.nome = dados.nome
+    if "ativa" in campos_enviados and dados.ativa is not None:
+        categoria.ativa = dados.ativa
+
+    session.flush()
+    registrar_trilha_auditoria(
+        session,
+        entidade="Categoria",
+        entidade_id=categoria.id,
+        acao="ATUALIZAR_CATEGORIA",
+        ator_id=ator.id,
+        detalhes={"campos_alterados": sorted(campos_enviados)},
+    )
+    session.commit()
+    session.refresh(categoria)
+    return categoria
+
