@@ -106,4 +106,3 @@ def decodificar_access_token(token: str, settings: Settings) -> TokenPayload:
         issued_at=datetime.fromtimestamp(iat_raw, tz=UTC),
         expires_at=datetime.fromtimestamp(exp_raw, tz=UTC),
     )
-

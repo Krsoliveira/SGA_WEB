@@ -104,4 +104,3 @@ def listar_usuarios_paginados(
 
     stmt = stmt.order_by(Usuario.nome_completo.asc(), Usuario.id.asc())
     return paginar_consulta(session, stmt, page=page, size=size)
-

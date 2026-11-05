@@ -204,4 +204,3 @@ def atualizar_categoria(
     session.commit()
     session.refresh(categoria)
     return categoria
-

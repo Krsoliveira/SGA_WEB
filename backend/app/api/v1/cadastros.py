@@ -115,4 +115,3 @@ def patch_categoria(
         dados=dados,
     )
     return CategoriaOutput.model_validate(categoria)
-

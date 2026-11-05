@@ -68,4 +68,3 @@ class CategoriaUpdateRequest(StrictInputSchema):
         if valor is not None and len(valor) < 2:
             raise ValueError("O nome da categoria deve conter ao menos 2 caracteres.")
         return valor
-

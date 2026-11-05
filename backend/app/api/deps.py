@@ -41,4 +41,3 @@ def get_current_user(
 DbSessionDep = Annotated[Session, Depends(get_db)]
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 CurrentUserDep = Annotated[Usuario, Depends(get_current_user)]
-

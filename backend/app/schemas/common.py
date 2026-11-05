@@ -45,4 +45,3 @@ class PaginaResponse[T](BaseModel):
             size=resultado.size,
             total_pages=resultado.total_pages,
         )
-
