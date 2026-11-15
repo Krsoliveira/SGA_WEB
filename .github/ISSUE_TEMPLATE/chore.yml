@@ -1,0 +1,11 @@
+name: Chore / Docs
+description: CI, docs ou deps sem mudar contrato da API
+title: "[chore] "
+labels: ["tipo:chore"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição
+    validations:
+      required: true

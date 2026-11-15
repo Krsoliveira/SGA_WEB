@@ -1,0 +1,23 @@
+name: Bug
+description: Comportamento incorreto
+title: "[fix] "
+labels: ["tipo:bug"]
+body:
+  - type: textarea
+    id: atual
+    attributes:
+      label: O que acontece
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que deveria acontecer
+    validations:
+      required: true
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Passos para reproduzir
+    validations:
+      required: true
