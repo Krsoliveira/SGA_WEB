@@ -171,4 +171,3 @@ def montar_detalhe(auditoria: Auditoria) -> AuditoriaDetalheOutput:
         atividades=[AtividadeOutput.model_validate(a) for a in auditoria.atividades],
         anexos=[AnexoOutput.model_validate(a) for a in auditoria.anexos],
     )
-

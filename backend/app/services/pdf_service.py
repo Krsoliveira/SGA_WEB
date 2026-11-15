@@ -38,4 +38,3 @@ def emitir_pdf_auditoria(
         ],
     )
     return gerar_pdf_relatorio(relatorio), f"relatorio-{auditoria.codigo_relatorio}.pdf"
-

@@ -305,4 +305,3 @@ def get_pdf_auditoria(
             "X-Content-Type-Options": "nosniff",
         },
     )
-

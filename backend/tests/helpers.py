@@ -119,4 +119,3 @@ def avaliar_e_submeter(
         assert resposta.status_code == 200, resposta.text
     submissao = client.post(f"/api/v1/auditorias/{auditoria_id}/submeter", headers=headers)
     assert submissao.status_code == 200, submissao.text
-
