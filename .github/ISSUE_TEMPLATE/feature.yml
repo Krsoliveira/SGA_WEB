@@ -1,0 +1,23 @@
+name: Feature
+description: Nova capacidade ou melhoria
+title: "[feat] "
+labels: ["tipo:feature"]
+body:
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+    validations:
+      required: true
+  - type: textarea
+    id: teste
+    attributes:
+      label: Como testar
+    validations:
+      required: true
