@@ -1,0 +1,29 @@
+# Desenvolvimento local: docker compose up -d --wait ou .\scripts\dev-up.ps1
+name: sga
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sga-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sga_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      POSTGRES_DB: ${POSTGRES_DB:-sga_db}
+      TZ: UTC
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - sga_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U $${POSTGRES_USER:-sga_app} -d $${POSTGRES_DB:-sga_db}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sga_pgdata:

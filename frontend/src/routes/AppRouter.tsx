@@ -1,0 +1,25 @@
+import Box from '@mui/material/Box'
+import CircularProgress from '@mui/material/CircularProgress'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
+import { DashboardPage } from '../pages/DashboardPage'
+import { LoginPage } from '../pages/LoginPage'
+
+function Protected() {
+  const { token, usuario, carregando } = useAuth()
+  if (carregando) return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>
+  if (!token || !usuario) return <Navigate to="/login" replace />
+  return <Outlet />
+}
+
+export function AppRouter() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<Protected />}>
+        <Route path="/" element={<DashboardPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

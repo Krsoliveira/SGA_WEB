@@ -1,0 +1,14 @@
+# Documentação do SGA
+
+Índice da documentação versionada deste repositório. As regras normativas para desenvolvimento estão nos [ADRs](./adr/), em [`processo-entrega.md`](./processo-entrega.md) e, na raiz do clone, em `AGENTS.md` quando presente.
+
+| Documento | Conteúdo |
+|-----------|----------|
+| [DEV.md](./DEV.md) | Ambiente local: Docker, scripts, portas, login inicial |
+| [arquitetura-e-principios.md](./arquitetura-e-principios.md) | Clean Architecture, SOLID e mapeamento para `backend/` e `frontend/` |
+| [processo-entrega.md](./processo-entrega.md) | Issues, branches, PR, CI, definição de pronto, autoria |
+| [design-system.md](./design-system.md) | Tokens, UI corporativa e WCAG 2.2 AA |
+| [adr/](./adr/) | Architecture Decision Records |
+| [licoes/](./licoes/) | Lições deste projeto (erros e decisões para não repetir) |
+
+Regras globais (todos os projetos): [`claude-config`](https://github.com/Krsoliveira/claude-config). Lições transferíveis entre projetos vão para `~/.claude/ia-memory/` após validação; lições só do SGA ficam em `docs/licoes/`.
