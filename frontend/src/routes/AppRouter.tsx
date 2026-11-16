@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { AuditoriaDetalhePage } from '../pages/AuditoriaDetalhePage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
 
@@ -18,6 +19,7 @@ export function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<Protected />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

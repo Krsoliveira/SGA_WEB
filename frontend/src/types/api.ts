@@ -38,14 +38,53 @@ export interface DashboardResumo {
   concluido: number
 }
 
+export interface FilialOutput {
+  id: number
+  nome: string
+  cidade: string
+  ativa: boolean
+  criado_em: string
+}
+
+export interface CategoriaOutput {
+  id: number
+  nome: string
+  ativa: boolean
+  criado_em: string
+}
+
 export interface AuditoriaResumo {
   id: number
   codigo_relatorio: string
   status: StatusAuditoria
+  categoria_id: number
   categoria_nome: string
+  filial_id: number
   filial_nome: string
+  realizado_por_id: number
   realizado_por_nome: string
   data_inicio: string
+  data_final: string | null
+  criado_em: string
+}
+
+export interface AuditoriaDetalhe extends AuditoriaResumo {
+  ano_exercicio: number
+  numero_sequencial: number
+  aprovado_por_id: number | null
+  notas_revisao: string | null
+  contexto_apresentacao: string | null
+  atualizado_em: string
+  concluido_em: string | null
+  atividades: { id: number; atividade_desc: string; situacao: string }[]
+  anexos: { id: number; nome_original: string }[]
+}
+
+export interface AuditoriaCreateBody {
+  categoria_id: number
+  filial_id: number
+  data_inicio: string
+  realizado_por_id?: number
 }
 
 export interface PaginaResponse<T> {
