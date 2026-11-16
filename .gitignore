@@ -24,3 +24,6 @@ storage/
 node_modules/
 frontend/dist/
 coverage/
+
+# Anotações pessoais (não versionar)
+Arquivo com anotações.txt
