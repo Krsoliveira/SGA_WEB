@@ -108,13 +108,15 @@ admin/*        ──────► /usuarios, cadastros,   ❌
 
 Ordem recomendada para aproximar paridade **sem** reabrir o Flask:
 
-1. **Dashboard completo** — filtros (`status`, filial, categoria, busca), paginação, link para detalhe, ação “Nova auditoria”.
-2. **Detalhe da auditoria** — leitura, edição em `EM_ELABORACAO`, atividades, anexos, barra de ações de fluxo por papel.
-3. **PDF e download** — botões com mesmo alcance da API.
-4. **Cadastros** — filiais e categorias (ADMIN/MANAGER).
-5. **POPs** — listagem + editor de passos + ciclo de publicação.
-6. **Usuários** — gestão ADMIN (+ troca de senha em perfil).
-7. **Remover legado** — após checklist deste documento ≈ 100% e testes E2E (issue + ADR).
+1. **Dashboard completo** — [#3](https://github.com/Krsoliveira/sga-web-flask/issues/3)
+2. **Detalhe da auditoria** — [#4](https://github.com/Krsoliveira/sga-web-flask/issues/4)
+3. **PDF e anexos** — [#5](https://github.com/Krsoliveira/sga-web-flask/issues/5)
+4. **Cadastros** — [#6](https://github.com/Krsoliveira/sga-web-flask/issues/6)
+5. **POPs** — [#7](https://github.com/Krsoliveira/sga-web-flask/issues/7)
+6. **Usuários e perfil** — [#8](https://github.com/Krsoliveira/sga-web-flask/issues/8)
+7. **Remover legado Flask** — [#9](https://github.com/Krsoliveira/sga-web-flask/issues/9) (após 1–6)
+
+Outras issues: [#2](https://github.com/Krsoliveira/sga-web-flask/issues/2) (lições → ia-memory no fim do projeto).
 
 Cada bloco deve virar **issue GitHub** com critérios de aceite e `Closes #N` no PR (ver `docs/processo-entrega.md`).
 
