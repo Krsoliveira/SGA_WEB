@@ -6,6 +6,7 @@
 |-----------|----------|
 | [DEV.md](./DEV.md) | Ambiente local: Docker, scripts, portas, login inicial |
 | [arquitetura-e-principios.md](./arquitetura-e-principios.md) | Clean Architecture, SOLID e mapeamento para `backend/` e `frontend/` |
+| [paridade-legado-api-frontend.md](./paridade-legado-api-frontend.md) | Mapa Flask × API × React (paridade e roadmap) |
 | [processo-entrega.md](./processo-entrega.md) | Issues, branches, PR, CI, definição de pronto, autoria |
 | [design-system.md](./design-system.md) | Tokens, UI corporativa e WCAG 2.2 AA |
 | [adr/](./adr/) | Architecture Decision Records |
