@@ -22,7 +22,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Drawer variant="permanent" sx={{ width: SIDEBAR_WIDTH_PX, '& .MuiDrawer-paper': { width: SIDEBAR_WIDTH_PX } }}>
         <Toolbar><Typography sx={{ fontWeight: 700 }}>SGA</Typography></Toolbar>
         <List sx={{ flex: 1 }}>
-          <ListItemButton component={RouterLink} to="/" selected={loc.pathname === '/'}>
+          <ListItemButton
+            component={RouterLink}
+            to="/"
+            selected={loc.pathname === '/' || loc.pathname.startsWith('/auditorias/')}
+          >
             <ListItemIcon sx={{ color: 'inherit', minWidth: 40 }}><AssessmentOutlinedIcon /></ListItemIcon>
             <ListItemText primary="Auditorias" />
           </ListItemButton>
