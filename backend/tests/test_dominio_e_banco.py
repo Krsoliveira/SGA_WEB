@@ -1,11 +1,9 @@
+import os
 from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.autogenerate import compare_metadata
-from alembic.config import Config
-from alembic.runtime.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, select
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateTable
 
@@ -30,60 +28,27 @@ from app.repositories.query_utils import (
     paginar_consulta,
 )
 
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
+TABELAS_DOMINIO_SGA = {
+    "usuarios",
+    "filiais",
+    "categorias",
+    "sequencias_relatorio_anual",
+    "pops",
+    "passos_pop",
+    "auditorias",
+    "atividades_auditoria",
+    "anexos_auditoria",
+    "trilhas_auditoria",
+}
 
 
-def build_alembic_config() -> Config:
-    cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
-    cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
-    cfg.attributes["configure_logger"] = False
-    return cfg
-
-
-def test_alembic_upgrade_downgrade_e_fidelidade_ao_metadata(tmp_path: Path) -> None:
-    db_path = tmp_path / "alembic_roundtrip.sqlite3"
-    engine = create_engine(f"sqlite:///{db_path}")
-
-    with engine.begin() as conn:
-        cfg = build_alembic_config()
-        cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
-
-    tabelas_apos_upgrade = set(inspect(engine).get_table_names())
-    esperadas = {
-        "alembic_version",
-        "usuarios",
-        "filiais",
-        "categorias",
-        "sequencias_relatorio_anual",
-        "pops",
-        "passos_pop",
-        "auditorias",
-        "atividades_auditoria",
-        "anexos_auditoria",
-        "trilhas_auditoria",
-    }
-    assert esperadas.issubset(tabelas_apos_upgrade)
-
-    with engine.connect() as conn:
-        mc = MigrationContext.configure(conn)
-        diffs = compare_metadata(mc, Base.metadata)
-        assert diffs == []
-
-    with engine.begin() as conn:
-        cfg = build_alembic_config()
-        cfg.attributes["connection"] = conn
-        command.downgrade(cfg, "base")
-
-    tabelas_apos_downgrade = set(inspect(engine).get_table_names()) - {"alembic_version"}
-    assert tabelas_apos_downgrade == set()
-
-    with engine.begin() as conn:
-        cfg = build_alembic_config()
-        cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
-
-    engine.dispose()
+@pytest.mark.skipif(
+    not os.getenv("TEST_DATABASE_URL", "").strip(),
+    reason="Requer PostgreSQL de integração (TEST_DATABASE_URL).",
+)
+def test_flyway_v001_cria_schema_do_dominio(relational_engine: Engine) -> None:
+    tabelas = set(inspect(relational_engine).get_table_names())
+    assert TABELAS_DOMINIO_SGA.issubset(tabelas)
 
 
 def test_ddl_postgresql_compila_com_timestamptz_para_todas_as_tabelas() -> None:

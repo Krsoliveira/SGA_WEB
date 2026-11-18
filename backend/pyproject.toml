@@ -12,7 +12,6 @@ dependencies = [
     "uvicorn[standard]>=0.32.0,<1.0.0",
     "pydantic-settings>=2.6.0,<3.0.0",
     "sqlalchemy>=2.0.36,<3.0.0",
-    "alembic>=1.14.0,<2.0.0",
     "psycopg[binary]>=3.2.3,<4.0.0",
     "pwdlib[argon2]>=0.2.1,<1.0.0",
     "pyjwt>=2.10.0,<3.0.0",
@@ -43,7 +42,7 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
-known-third-party = ["alembic"]
+known-third-party = ["psycopg"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S105", "S106"]

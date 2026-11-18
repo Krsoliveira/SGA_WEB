@@ -42,4 +42,20 @@ O workflow `.github/workflows/ci.yml` executa o equivalente no GitHub Actions.
 
 ## Migrações
 
-Hoje: **Alembic** em `backend/alembic/` (transição). Alvo: **Flyway** — ver [`migracoes-flyway.md`](./migracoes-flyway.md) e issue #14.
+**Flyway** — scripts em `backend/flyway/sql/`. O `dev-up` chama `scripts/flyway-migrate.ps1` (imagem `flyway/flyway:10-alpine`). Regras: [`migracoes-flyway.md`](./migracoes-flyway.md).
+
+### Banco local que ainda usava Alembic
+
+Com schema equivalente ao `V001`, você pode migrar o histórico sem recriar dados:
+
+```powershell
+docker run --rm `
+  -v "${PWD}/backend/flyway/sql:/flyway/sql" `
+  -v "${PWD}/backend/flyway/flyway.conf:/flyway/conf/flyway.conf" `
+  -e FLYWAY_URL=jdbc:postgresql://host.docker.internal:5433/sga_db `
+  -e FLYWAY_USER=sga_app `
+  -e FLYWAY_PASSWORD=<sua senha do .env> `
+  flyway/flyway:10-alpine baseline -baselineVersion=1
+```
+
+Para ambiente descartável: `docker compose down -v` e `.\scripts\dev-up.ps1` (banco vazio + `V001`).
