@@ -22,6 +22,7 @@ from app.schemas.auditorias import (
     AuditoriaUpdateRequest,
     ConcluirAuditoriaRequest,
     DashboardResumoOutput,
+    PlanoAcaoUpdateRequest,
     RejeitarAuditoriaRequest,
     montar_detalhe,
     montar_resumo,
@@ -98,6 +99,22 @@ def get_auditoria(
 ) -> AuditoriaDetalheOutput:
     auditoria = auditorias_service.obter_auditoria(
         session, ator=usuario_atual, auditoria_id=auditoria_id
+    )
+    return montar_detalhe(auditoria)
+
+
+@router.put("/auditorias/{auditoria_id}/plano-acao", response_model=AuditoriaDetalheOutput)
+def put_plano_acao(
+    auditoria_id: AuditoriaId,
+    dados: PlanoAcaoUpdateRequest,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AuditoriaDetalheOutput:
+    auditoria = auditorias_service.atualizar_plano_acao(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        dados=dados,
     )
     return montar_detalhe(auditoria)
 
