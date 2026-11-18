@@ -34,7 +34,7 @@ if (-not (Test-Path $py)) {
     Pop-Location
 }
 
+& (Join-Path $Raiz 'scripts\flyway-migrate.ps1')
 Push-Location (Join-Path $Raiz 'backend')
-& $py -m alembic upgrade head
 if ($SeedAdmin) { & $py -m app.cli seed-admin }
 Pop-Location
