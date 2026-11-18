@@ -22,8 +22,7 @@ backend/
 │       ├── V001__schema_inicial_sga.sql
 │       ├── V002__exemplo.sql
 │       └── R__views_relatorio.sql   # só se necessário (repeatable)
-├── app/models/              # SQLAlchemy (runtime)
-└── alembic/                 # legado até PR de cutover (depois removido)
+└── app/models/              # SQLAlchemy (runtime)
 ```
 
 ## 3. Nomenclatura de arquivos

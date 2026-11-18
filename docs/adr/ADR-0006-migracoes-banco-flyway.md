@@ -1,6 +1,6 @@
 # ADR-0006: Migrações de banco com Flyway (SQL versionado)
 
-- **Status:** Aceito (produto, 2026-11-18)
+- **Status:** Aceito — cutover concluído (issue #14, 2026-11-18)
 - **Data:** 2026-11-18
 - **Guia operacional:** [`../migracoes-flyway.md`](../migracoes-flyway.md)
 - **Relacionado:** ADR-0001 (substitui apenas a escolha **Alembic**; mantém PostgreSQL 17 + SQLAlchemy 2 nos modelos)

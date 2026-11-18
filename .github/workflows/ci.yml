@@ -74,7 +74,7 @@ jobs:
         run: pip-audit --skip-editable --desc on
 
   backend-postgres-testes:
-    name: Migrações e Testes Reais (Python ${{ matrix.python-version }} + PostgreSQL 17)
+    name: Flyway e Testes Reais (Python ${{ matrix.python-version }} + PostgreSQL 17)
     needs: qualidade-e-seguranca
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -123,12 +123,23 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e "./backend[dev]"
 
-      - name: Validar ciclo completo de migrações Alembic no PostgreSQL 17
+      - name: Aplicar migrações Flyway no PostgreSQL 17 (banco limpo)
         run: |
-          alembic -c backend/alembic.ini upgrade head
-          alembic -c backend/alembic.ini check
-          alembic -c backend/alembic.ini downgrade base
-          alembic -c backend/alembic.ini upgrade head
+          set -euo pipefail
+          docker run --rm --network host \
+            -v "${GITHUB_WORKSPACE}/backend/flyway/sql:/flyway/sql" \
+            -v "${GITHUB_WORKSPACE}/backend/flyway/flyway.conf:/flyway/conf/flyway.conf" \
+            -e "FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/sga_ci_test" \
+            -e "FLYWAY_USER=sga_ci" \
+            -e "FLYWAY_PASSWORD=sga_ci_ephemeral_password" \
+            flyway/flyway:10-alpine migrate
+          docker run --rm --network host \
+            -v "${GITHUB_WORKSPACE}/backend/flyway/sql:/flyway/sql" \
+            -v "${GITHUB_WORKSPACE}/backend/flyway/flyway.conf:/flyway/conf/flyway.conf" \
+            -e "FLYWAY_URL=jdbc:postgresql://127.0.0.1:5432/sga_ci_test" \
+            -e "FLYWAY_USER=sga_ci" \
+            -e "FLYWAY_PASSWORD=sga_ci_ephemeral_password" \
+            flyway/flyway:10-alpine validate
 
       - name: Executar suíte de testes e meta mínima de cobertura (90% branch)
         run: pytest backend/tests -v --cov=app --cov-report=term-missing --cov-fail-under=90
