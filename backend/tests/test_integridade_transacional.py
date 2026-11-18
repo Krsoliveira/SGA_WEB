@@ -29,11 +29,13 @@ from app.models import (
     Usuario,
 )
 from app.repositories.query_utils import LIKE_ESCAPE_CHAR, padrao_contem_like
+from tests.helpers import garantir_tipo_negocio_geral
 
 
 def _popular_base_minima(session: Session) -> tuple[Categoria, Filial, Usuario, POP]:
     categoria = Categoria(nome="Segurança Patrimonial")
-    filial = Filial(nome="CD Cajamar", cidade="Cajamar")
+    tipo_id = garantir_tipo_negocio_geral(session).id
+    filial = Filial(nome="CD Cajamar", cidade="Cajamar", tipo_negocio_id=tipo_id)
     auditor = Usuario(
         codigo="AUD001",
         nome_completo="Marina Costa",
@@ -68,7 +70,8 @@ def test_atomicidade_tudo_ou_nada_reverte_operacao_inteira_em_falha_final(
     """Prova rollback real no banco: se a última linha falhar, a primeira não persiste."""
     with pytest.raises(IntegrityError), Session(relational_engine) as session:
         cat = Categoria(nome="Auditoria Financeira")
-        fil = Filial(nome="Matriz Sul", cidade="Porto Alegre")
+        tipo_id = garantir_tipo_negocio_geral(session).id
+        fil = Filial(nome="Matriz Sul", cidade="Porto Alegre", tipo_negocio_id=tipo_id)
         usr = Usuario(
             codigo="AUD900",
             nome_completo="Carlos Mendes",

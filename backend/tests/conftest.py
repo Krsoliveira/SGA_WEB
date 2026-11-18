@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Engine, create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
@@ -13,6 +13,7 @@ from app.core.database import get_db
 from app.core.rate_limit import login_rate_limiter
 from app.main import create_app
 from app.models import Base
+from app.models.entities import TipoNegocio
 from tests.flyway_migrations import aplicar_migracoes_versionadas_em_engine
 
 TEST_JWT_SECRET = "chave_exclusiva_de_testes_automatizados_sga_com_entropia_minima"
@@ -58,6 +59,14 @@ def relational_engine(tmp_path: Path) -> Generator[Engine, None, None]:
 def db_session(relational_engine: Engine) -> Generator[Session, None, None]:
     with Session(relational_engine, expire_on_commit=False) as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def _garantir_tipo_negocio_geral(db_session: Session) -> None:
+    existente = db_session.scalar(select(TipoNegocio.id).where(TipoNegocio.codigo == "GERAL"))
+    if existente is None:
+        db_session.add(TipoNegocio(codigo="GERAL", nome="Geral", ativa=True))
+        db_session.commit()
 
 
 @pytest.fixture
