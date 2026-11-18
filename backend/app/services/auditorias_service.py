@@ -7,6 +7,7 @@ from app.services.auditorias.atividades import (
     remover_atividade,
 )
 from app.services.auditorias.consultas import listar_auditorias, obter_auditoria, resumir_dashboard
+from app.services.auditorias.plano_acao import atualizar_plano_acao
 from app.services.auditorias.relatorio import atualizar_auditoria, criar_auditoria
 from app.services.auditorias.workflow import (
     aprovar_auditoria,
@@ -19,6 +20,7 @@ __all__ = [
     "aprovar_auditoria",
     "atualizar_atividade",
     "atualizar_auditoria",
+    "atualizar_plano_acao",
     "carregar_auditoria_no_alcance",
     "concluir_auditoria",
     "criar_atividade",

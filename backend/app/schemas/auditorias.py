@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domain.enums import SituacaoAtividade, StatusAuditoria
+from app.domain.metricas.plano_acao import exige_plano_acao
 from app.models.entities import Auditoria
 from app.schemas.common import OrmOutputSchema, StrictInputSchema
 
@@ -34,6 +35,19 @@ class AprovarAuditoriaRequest(StrictInputSchema):
 
 class RejeitarAuditoriaRequest(StrictInputSchema):
     notas_revisao: str = Field(..., min_length=1, max_length=MAX_TEXTO_LONGO)
+
+
+class PlanoAcaoUpdateRequest(StrictInputSchema):
+    descricao_acoes: str = Field(..., min_length=1, max_length=MAX_TEXTO_LONGO)
+    prazo_alvo: date
+    responsavel: str = Field(..., min_length=1, max_length=200)
+
+
+class PlanoAcaoOutput(BaseModel):
+    exigido: bool
+    descricao_acoes: str | None = None
+    prazo_alvo: date | None = None
+    responsavel: str | None = None
 
 
 class ConcluirAuditoriaRequest(StrictInputSchema):
@@ -134,6 +148,7 @@ class AuditoriaResumoOutput(BaseModel):
 class AuditoriaDetalheOutput(AuditoriaResumoOutput):
     notas_revisao: str | None
     contexto_apresentacao: str | None
+    plano_acao: PlanoAcaoOutput
     atividades: list[AtividadeOutput]
     anexos: list[AnexoOutput]
 
@@ -168,12 +183,23 @@ def montar_resumo(auditoria: Auditoria) -> AuditoriaResumoOutput:
     )
 
 
+def montar_plano_acao(auditoria: Auditoria) -> PlanoAcaoOutput:
+    situacoes = [atividade.situacao for atividade in auditoria.atividades]
+    return PlanoAcaoOutput(
+        exigido=exige_plano_acao(situacoes),
+        descricao_acoes=auditoria.plano_descricao_acoes,
+        prazo_alvo=auditoria.plano_prazo_alvo,
+        responsavel=auditoria.plano_responsavel,
+    )
+
+
 def montar_detalhe(auditoria: Auditoria) -> AuditoriaDetalheOutput:
     resumo = montar_resumo(auditoria)
     return AuditoriaDetalheOutput(
         **resumo.model_dump(),
         notas_revisao=auditoria.notas_revisao,
         contexto_apresentacao=auditoria.contexto_apresentacao,
+        plano_acao=montar_plano_acao(auditoria),
         atividades=[AtividadeOutput.model_validate(a) for a in auditoria.atividades],
         anexos=[AnexoOutput.model_validate(a) for a in auditoria.anexos],
     )

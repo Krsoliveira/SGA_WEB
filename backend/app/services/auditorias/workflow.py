@@ -21,6 +21,7 @@ from app.services.auditorias.alcance import (
     carregar_auditoria_no_alcance,
     recarregar_auditoria_completa,
 )
+from app.services.auditorias.plano_acao import validar_plano_acao_para_transicao
 
 
 def submeter_auditoria(session: Session, *, ator: Usuario, auditoria_id: int) -> Auditoria:
@@ -35,6 +36,7 @@ def submeter_auditoria(session: Session, *, ator: Usuario, auditoria_id: int) ->
         realizado_por_id=auditoria.realizado_por_id,
         situacoes_atividades=[a.situacao for a in auditoria.atividades],
     )
+    validar_plano_acao_para_transicao(auditoria)
     auditoria.status = StatusAuditoria.PENDENTE_REVISAO
     auditoria.atualizado_em = utc_now()
     session.flush()
@@ -140,6 +142,8 @@ def concluir_auditoria(
         forcar_conclusao=dados.forcar_conclusao,
         justificativa_forcada=dados.justificativa_forcada,
     )
+    if not forcada:
+        validar_plano_acao_para_transicao(auditoria)
     instante = utc_now()
     auditoria.status = StatusAuditoria.CONCLUIDO
     auditoria.contexto_apresentacao = dados.contexto_apresentacao.strip()
