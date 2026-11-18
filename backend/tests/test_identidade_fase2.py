@@ -65,7 +65,8 @@ def test_tipos_negocio_catalogo_uuid_estavel_e_historico_peso(
     assert resp_cat.status_code == 201
     catalogo = resp_cat.json()
     item_uuid = catalogo["uuid"]
-    UUID(item_uuid)
+    parsed = UUID(item_uuid)
+    assert parsed.version == 7
     catalogo_id = catalogo["id"]
 
     resp_get = api_client.get(

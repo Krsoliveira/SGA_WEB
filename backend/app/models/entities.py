@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from sqlalchemy import (
     JSON,
@@ -19,6 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.uuid_catalogo import gerar_uuid_catalogo
 from app.domain.enums import (
     Role,
     SituacaoAtividade,
@@ -108,7 +109,7 @@ class CatalogoAtividadePadrao(Base):
         Uuid(as_uuid=True),
         unique=True,
         nullable=False,
-        default=uuid4,
+        default=gerar_uuid_catalogo,
     )
     tipo_negocio_id: Mapped[int] = mapped_column(
         ForeignKey("tipos_negocio.id", ondelete="RESTRICT"),
