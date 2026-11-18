@@ -27,7 +27,9 @@ def test_submeter_bloqueia_sem_plano_quando_ha_irregularidade(
     headers = headers_de(auditor, test_settings)
     auditoria = abrir_auditoria(api_client, headers, categoria=categoria, filial=filial)
     base = f"/api/v1/auditorias/{auditoria['id']}"
-    atividade_id = auditoria["atividades"][0]["id"]
+    atividades = auditoria["atividades"]
+    assert isinstance(atividades, list)
+    atividade_id = atividades[0]["id"]
     api_client.patch(
         f"{base}/atividades/{atividade_id}",
         headers=headers,
@@ -76,7 +78,9 @@ def test_plano_acao_editavel_apenas_em_elaboracao(
     h_gerente = headers_de(gerente, test_settings)
     auditoria = abrir_auditoria(api_client, h_auditor, categoria=categoria, filial=filial)
     base = f"/api/v1/auditorias/{auditoria['id']}"
-    atividade_id = auditoria["atividades"][0]["id"]
+    atividades = auditoria["atividades"]
+    assert isinstance(atividades, list)
+    atividade_id = atividades[0]["id"]
     api_client.patch(
         f"{base}/atividades/{atividade_id}",
         headers=h_auditor,
