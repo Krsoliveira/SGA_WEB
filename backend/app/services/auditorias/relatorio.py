@@ -1,18 +1,16 @@
 from sqlalchemy.orm import Session
 
 from app.core.errors import RecursoNaoEncontradoError, RegraDeNegocioError
-from app.domain.enums import SituacaoAtividade, StatusAuditoria
+from app.domain.enums import StatusAuditoria
 from app.domain.policies import exigir_alcance_sobre_auditoria, exigir_auditoria_em_elaboracao
 from app.models.base import utc_now
-from app.models.entities import POP, AtividadeAuditoria, Auditoria, Usuario
-from app.repositories.auditorias_repo import (
-    listar_pops_publicados_com_passos,
-    reservar_proximo_numero,
-)
+from app.models.entities import Auditoria, Usuario
+from app.repositories.auditorias_repo import reservar_proximo_numero
 from app.repositories.cadastros_repo import buscar_categoria_por_id, buscar_filial_por_id
 from app.repositories.trilha_repo import registrar_trilha_auditoria
 from app.repositories.usuarios_repo import buscar_usuario_por_id
 from app.schemas.auditorias import AuditoriaCreateRequest, AuditoriaUpdateRequest
+from app.services.auditorias.abertura_catalogo import montar_atividades_herdadas_do_catalogo
 from app.services.auditorias.alcance import (
     carregar_auditoria_no_alcance,
     equipe_do_ator,
@@ -20,16 +18,6 @@ from app.services.auditorias.alcance import (
 )
 
 FORMATO_CODIGO_RELATORIO = "{ano}.{sequencial:04d}"
-
-
-def _montar_atividade_a_partir_do_pop(pop: POP) -> AtividadeAuditoria:
-    procedimento = "\n".join(passo.conteudo for passo in pop.passos)
-    return AtividadeAuditoria(
-        pop_origem_id=pop.id,
-        atividade_desc=pop.titulo[:300],
-        testes_realizados=procedimento or None,
-        situacao=SituacaoAtividade.PENDENTE,
-    )
 
 
 def criar_auditoria(
@@ -66,10 +54,10 @@ def criar_auditoria(
 
     instante = utc_now()
     sequencial = reservar_proximo_numero(session, instante.year)
-    atividades = [
-        _montar_atividade_a_partir_do_pop(pop)
-        for pop in listar_pops_publicados_com_passos(session, categoria.id)
-    ]
+    atividades = montar_atividades_herdadas_do_catalogo(
+        session,
+        tipo_negocio_id=filial.tipo_negocio_id,
+    )
 
     auditoria = Auditoria(
         codigo_relatorio=FORMATO_CODIGO_RELATORIO.format(ano=instante.year, sequencial=sequencial),
