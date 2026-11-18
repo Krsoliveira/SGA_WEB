@@ -1,9 +1,9 @@
 from decimal import Decimal
-from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
 from app.core.errors import AcessoNegadoError, ConflitoDeEstadoError, RecursoNaoEncontradoError
+from app.core.uuid_catalogo import gerar_uuid_catalogo
 from app.domain.enums import Role
 from app.models.entities import (
     CatalogoAtividadePadrao,
@@ -157,7 +157,7 @@ def criar_catalogo_atividade(
         raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
 
     item = CatalogoAtividadePadrao(
-        uuid=uuid4(),
+        uuid=gerar_uuid_catalogo(),
         tipo_negocio_id=dados.tipo_negocio_id,
         titulo=dados.titulo,
         descricao=dados.descricao,
