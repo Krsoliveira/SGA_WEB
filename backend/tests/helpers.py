@@ -1,11 +1,23 @@
+from decimal import Decimal
+
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.security import criar_access_token, gerar_hash_senha
+from app.core.uuid_catalogo import gerar_uuid_catalogo
 from app.domain.enums import Role, StatusPOP, TipoBlocoPOP
-from app.models.entities import POP, Categoria, Filial, PassoPOP, TipoNegocio, Usuario
+from app.models.base import utc_now
+from app.models.entities import (
+    POP,
+    CatalogoAtividadePadrao,
+    Categoria,
+    Filial,
+    PassoPOP,
+    TipoNegocio,
+    Usuario,
+)
 
 SENHA_PADRAO = "SenhaSegura123"
 
@@ -51,6 +63,32 @@ def garantir_tipo_negocio_geral(session: Session) -> TipoNegocio:
     session.commit()
     session.refresh(tipo)
     return tipo
+
+
+def criar_catalogo_atividade(
+    session: Session,
+    *,
+    tipo_negocio: TipoNegocio,
+    titulo: str,
+    descricao: str | None = None,
+    peso: Decimal = Decimal("1.0"),
+    ativa: bool = True,
+) -> CatalogoAtividadePadrao:
+    instante = utc_now()
+    item = CatalogoAtividadePadrao(
+        uuid=gerar_uuid_catalogo(),
+        tipo_negocio_id=tipo_negocio.id,
+        titulo=titulo,
+        descricao=descricao,
+        peso=peso,
+        ativa=ativa,
+        criado_em=instante,
+        atualizado_em=instante,
+    )
+    session.add(item)
+    session.commit()
+    session.refresh(item)
+    return item
 
 
 def criar_filial(session: Session, nome: str, *, ativa: bool = True) -> Filial:
