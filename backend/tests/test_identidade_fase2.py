@@ -1,3 +1,4 @@
+import sys
 from decimal import Decimal
 from uuid import UUID
 
@@ -65,7 +66,9 @@ def test_tipos_negocio_catalogo_uuid_estavel_e_historico_peso(
     assert resp_cat.status_code == 201
     catalogo = resp_cat.json()
     item_uuid = catalogo["uuid"]
-    UUID(item_uuid)
+    parsed = UUID(item_uuid)
+    if sys.version_info >= (3, 14):
+        assert parsed.version == 7
     catalogo_id = catalogo["id"]
 
     resp_get = api_client.get(
