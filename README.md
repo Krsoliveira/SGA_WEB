@@ -2,25 +2,22 @@
 
 Plataforma corporativa para auditorias operacionais baseadas em POPs, fluxo hierárquico de revisão, evidências e relatório em PDF.
 
-## Stack atual (ADR-0001)
+## Stack (ADR-0001, ADR-0006)
 
 | Camada | Tecnologia |
 |--------|------------|
-| API | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
-| Banco | PostgreSQL 17 (Docker local) |
+| API | Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2 |
+| Banco | PostgreSQL 17 (Docker local); migrações **Flyway** (`backend/flyway/sql/`) |
 | Interface | React 19, TypeScript, Vite, MUI, TanStack Query |
 | PDF | ReportLab (backend) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) |
 
-**Legado:** `app.py` / templates Flask + SQL Server na raiz — não usar para desenvolvimento novo até remoção planejada.
-
 ## Documentação
 
-- **Regras do projeto:** [`AGENTS.md`](./AGENTS.md) na raiz (quando versionado) + guias em `docs/`
 - **Índice:** [`docs/README.md`](./docs/README.md)
 - **Rodar localmente:** [`docs/DEV.md`](./docs/DEV.md)
 - **Issues, PR e CI:** [`docs/processo-entrega.md`](./docs/processo-entrega.md)
-- **Arquitetura e SOLID:** [`docs/arquitetura-e-principios.md`](./docs/arquitetura-e-principios.md)
+- **Arquitetura e domínio:** [`docs/arquitetura-e-principios.md`](./docs/arquitetura-e-principios.md)
 - **ADRs:** [`docs/adr/`](./docs/adr/)
 - **Design system:** [`docs/design-system.md`](./docs/design-system.md)
 
