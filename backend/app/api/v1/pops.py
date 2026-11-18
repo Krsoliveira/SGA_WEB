@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
 
+from app.api.authorization import GestorOrganizacionalDep
 from app.api.deps import CurrentUserDep, DbSessionDep
 from app.domain.enums import StatusPOP
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE
@@ -117,7 +118,7 @@ def post_submeter_pop(
 @router.post("/{pop_id}/publicar", response_model=POPDetalheOutput)
 def post_publicar_pop(
     pop_id: Annotated[int, Path(gt=0)],
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> POPDetalheOutput:
     pop = publicar_pop(session, ator=usuario_atual, pop_id=pop_id)
@@ -127,7 +128,7 @@ def post_publicar_pop(
 @router.post("/{pop_id}/devolver", response_model=POPDetalheOutput)
 def post_devolver_pop(
     pop_id: Annotated[int, Path(gt=0)],
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> POPDetalheOutput:
     pop = devolver_pop_para_rascunho(session, ator=usuario_atual, pop_id=pop_id)
@@ -137,7 +138,7 @@ def post_devolver_pop(
 @router.post("/{pop_id}/arquivar", response_model=POPDetalheOutput)
 def post_arquivar_pop(
     pop_id: Annotated[int, Path(gt=0)],
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> POPDetalheOutput:
     pop = arquivar_pop(session, ator=usuario_atual, pop_id=pop_id)
