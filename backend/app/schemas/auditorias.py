@@ -1,4 +1,6 @@
 from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -80,6 +82,10 @@ class AtividadeOutput(OrmOutputSchema):
     id: int
     auditoria_id: int
     pop_origem_id: int | None
+    catalogo_atividade_id: int | None
+    catalogo_atividade_uuid: UUID | None
+    peso_catalogo: Decimal | None
+    nao_realizada_nesta_visita: bool
     realizado_por_id: int | None
     atividade_desc: str
     testes_realizados: str | None

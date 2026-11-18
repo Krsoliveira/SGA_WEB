@@ -6,19 +6,21 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.domain.enums import Role, StatusAuditoria, StatusPOP
-from app.models.entities import Auditoria, SequenciaRelatorioAnual, TrilhaAuditoria
+from app.models.entities import Auditoria, SequenciaRelatorioAnual, TipoNegocio, TrilhaAuditoria
 from tests.helpers import (
     abrir_auditoria,
     avaliar_e_submeter,
+    criar_catalogo_atividade,
     criar_categoria,
     criar_filial,
     criar_pop,
     criar_usuario,
+    garantir_tipo_negocio_geral,
     headers_de,
 )
 
 
-def test_abertura_copia_apenas_pops_publicados_e_numera_por_exercicio(
+def test_abertura_herda_catalogo_ativo_do_tipo_da_filial_e_numera_por_exercicio(
     api_client: TestClient,
     db_session: Session,
     test_settings: Settings,
@@ -27,27 +29,36 @@ def test_abertura_copia_apenas_pops_publicados_e_numera_por_exercicio(
     auditor = criar_usuario(db_session, codigo="AUD-A1", username="aud.a1", role=Role.AUDITOR)
     admin = criar_usuario(db_session, codigo="ADM-A1", username="adm.a1", role=Role.ADMIN)
     categoria = criar_categoria(db_session, "Caixa")
-    outra_categoria = criar_categoria(db_session, "Estoque")
+    criar_categoria(db_session, "Estoque")
     filial = criar_filial(db_session, "Matriz")
+    tipo_geral = garantir_tipo_negocio_geral(db_session)
+    catalogo_ativo = criar_catalogo_atividade(
+        db_session,
+        tipo_negocio=tipo_geral,
+        titulo="Atividade padrão publicada",
+        descricao="Passo 1\nPasso 2",
+    )
+    criar_catalogo_atividade(
+        db_session,
+        tipo_negocio=tipo_geral,
+        titulo="Atividade inativa",
+        ativa=False,
+    )
+    tipo_log = TipoNegocio(codigo="LOG", nome="Logística", ativa=True)
+    db_session.add(tipo_log)
+    db_session.commit()
+    criar_catalogo_atividade(
+        db_session,
+        tipo_negocio=tipo_log,
+        titulo="Só para outro tipo",
+    )
     criar_pop(
         db_session,
         categoria=categoria,
         autor=admin,
-        titulo="POP publicado",
+        titulo="POP legado (não herdado)",
         status=StatusPOP.PUBLICADO,
-        passos=["Passo 1", "Passo 2"],
-    )
-    for titulo, status in (
-        ("POP rascunho", StatusPOP.RASCUNHO),
-        ("POP arquivado", StatusPOP.ARQUIVADO),
-    ):
-        criar_pop(db_session, categoria=categoria, autor=admin, titulo=titulo, status=status)
-    criar_pop(
-        db_session,
-        categoria=outra_categoria,
-        autor=admin,
-        titulo="POP de outra categoria",
-        status=StatusPOP.PUBLICADO,
+        passos=["Procedimento POP"],
     )
     db_session.add(SequenciaRelatorioAnual(ano=ano - 1, ultimo_numero=41))
     db_session.commit()
@@ -63,8 +74,12 @@ def test_abertura_copia_apenas_pops_publicados_e_numera_por_exercicio(
     assert isinstance(atividades, list)
     assert len(atividades) == 1
     assert atividades[0]["situacao"] == "PENDENTE"
-    assert atividades[0]["atividade_desc"] == "POP publicado"
+    assert atividades[0]["atividade_desc"] == "Atividade padrão publicada"
     assert atividades[0]["testes_realizados"] == "Passo 1\nPasso 2"
+    assert atividades[0]["catalogo_atividade_id"] == catalogo_ativo.id
+    assert atividades[0]["catalogo_atividade_uuid"] == str(catalogo_ativo.uuid)
+    assert atividades[0]["peso_catalogo"] == "1.000"
+    assert atividades[0]["pop_origem_id"] is None
 
     db_session.expire_all()
     anterior = db_session.get(SequenciaRelatorioAnual, ano - 1)
@@ -159,13 +174,12 @@ def test_fluxo_completo_de_estados_com_bloqueios_e_segregacao(
     )
     categoria = criar_categoria(db_session, "Caixa")
     filial = criar_filial(db_session, "Matriz")
-    criar_pop(
+    tipo_geral = garantir_tipo_negocio_geral(db_session)
+    criar_catalogo_atividade(
         db_session,
-        categoria=categoria,
-        autor=gerente,
+        tipo_negocio=tipo_geral,
         titulo="Conferir fundo fixo",
-        status=StatusPOP.PUBLICADO,
-        passos=["Contar valores"],
+        descricao="Contar valores",
     )
     h_auditor = headers_de(auditor, test_settings)
     h_gerente = headers_de(gerente, test_settings)
@@ -196,7 +210,10 @@ def test_fluxo_completo_de_estados_com_bloqueios_e_segregacao(
         json={"atividade_desc": "Atividade extra", "situacao": "SEM_IRREGULARIDADES"},
     )
     assert nova.status_code == 201
-    extra_id = nova.json()["atividades"][-1]["id"]
+    extra = nova.json()["atividades"][-1]
+    extra_id = extra["id"]
+    assert extra["catalogo_atividade_id"] is None
+    assert extra["catalogo_atividade_uuid"] is None
     assert api_client.delete(f"{base}/atividades/{extra_id}", headers=h_auditor).status_code == 204
     assert (
         api_client.patch(
@@ -306,13 +323,12 @@ def test_segregacao_gerente_nao_aprova_proprio_e_admin_exige_justificativa(
     admin = criar_usuario(db_session, codigo="ADM-D1", username="adm.d1", role=Role.ADMIN)
     categoria = criar_categoria(db_session, "Caixa")
     filial = criar_filial(db_session, "Matriz")
-    criar_pop(
+    tipo_geral = garantir_tipo_negocio_geral(db_session)
+    criar_catalogo_atividade(
         db_session,
-        categoria=categoria,
-        autor=admin,
+        tipo_negocio=tipo_geral,
         titulo="POP base",
-        status=StatusPOP.PUBLICADO,
-        passos=["Passo único"],
+        descricao="Passo único",
     )
     h_gerente = headers_de(gerente, test_settings)
     h_admin = headers_de(admin, test_settings)
