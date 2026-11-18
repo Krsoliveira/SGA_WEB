@@ -194,6 +194,16 @@ def test_fluxo_completo_de_estados_com_bloqueios_e_segregacao(
     # Submissão exige atividades avaliadas; a recusa não altera o estado.
     assert api_client.post(f"{base}/submeter", headers=h_auditor).status_code == 422
     _avaliar_com_irregularidade(api_client, h_auditor, auditoria_id, atividade_id)
+    plano = api_client.put(
+        f"{base}/plano-acao",
+        headers=h_auditor,
+        json={
+            "descricao_acoes": "Reconciliar o fundo fixo diariamente",
+            "prazo_alvo": "2026-08-01",
+            "responsavel": "Gerente da filial",
+        },
+    )
+    assert plano.status_code == 200
     assert (
         api_client.patch(f"{base}/atividades/99999", headers=h_auditor, json={}).status_code == 404
     )

@@ -269,6 +269,9 @@ class Auditoria(Base):
     )
     notas_revisao: Mapped[str | None] = mapped_column(Text, nullable=True)
     contexto_apresentacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plano_descricao_acoes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plano_prazo_alvo: Mapped[date | None] = mapped_column(Date, nullable=True)
+    plano_responsavel: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     categoria_id: Mapped[int] = mapped_column(
         ForeignKey("categorias.id", ondelete="RESTRICT"),
