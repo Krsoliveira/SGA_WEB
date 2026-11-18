@@ -1,6 +1,6 @@
 # Especificação — Métricas, plano de ação e comparativo entre visitas
 
-Documento funcional de referência para evoluções pós-paridade do dashboard. Regras de implementação e impacto em schema/API devem ser refletidos no [ADR-0005](./adr/ADR-0005-metricas-plano-acao-comparativo-por-uuid.md).
+Documento funcional de referência para evoluções pós-paridade do dashboard. Regras de implementação e impacto em schema/API devem ser refletidos no [ADR-0005](./adr/ADR-0005-metricas-plano-acao-comparativo-por-uuid.md). **Implementação de cálculos:** [`arquitetura-dominio-e-calculos.md`](./arquitetura-dominio-e-calculos.md). **Schema:** [`migracoes-flyway.md`](./migracoes-flyway.md).
 
 - **Status:** Acordado (decisões §8, 2026-11-16)
 - **Escopo desta fase:** decisões de domínio; código e migrações vêm em entregas fatiadas
