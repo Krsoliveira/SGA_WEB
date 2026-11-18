@@ -40,6 +40,6 @@ npm --prefix frontend run build
 
 O workflow `.github/workflows/ci.yml` executa o equivalente no GitHub Actions.
 
-## Legado Flask
+## Migrações
 
-Arquivos na raiz (`app.py`, `templates/`) são legado. Não fazem parte do fluxo atual (ADR-0001).
+Hoje: **Alembic** em `backend/alembic/` (transição). Alvo: **Flyway** — ver [`migracoes-flyway.md`](./migracoes-flyway.md) e issue #14.

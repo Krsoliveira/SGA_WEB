@@ -1,6 +1,6 @@
-# Mapa de paridade — Flask legado × API `/api/v1` × React
+# Mapa de paridade — referência histórica Flask × API `/api/v1` × React
 
-Referência para planejar issues do frontend e decisões sobre o legado na raiz (`app.py`, `templates/`).  
+Referência para planejar issues do frontend. O **código Flask da raiz foi removido**; este documento mantém o inventário funcional da migração.  
 **Legenda:** ✅ pronto · ⚠️ parcial ou comportamento diferente · ❌ ausente · — não aplicável.
 
 ## Resumo executivo
@@ -9,7 +9,7 @@ Referência para planejar issues do frontend e decisões sobre o legado na raiz 
 |--------|----------|
 | **API FastAPI** | Núcleo operacional **implementado** (auth, cadastros, POPs, auditorias completas, anexos, PDF, dashboard). Alguns comportamentos do Flask **não são replicados** de propósito (exclusão física de relatório/categoria). |
 | **Frontend React** | **Fundação:** login + dashboard (KPIs + tabela). **~15%** da paridade de telas Flask. |
-| **Flask legado** | UI completa antiga; banco SQL Server; **não** é alvo de evolução (ADR-0001). |
+| **Flask legado** | **Removido do repositório** (issue #9). Tabela abaixo = histórico para paridade de telas. |
 
 ```text
 Flask (telas)          API v1                 Frontend (hoje)
@@ -114,7 +114,7 @@ Ordem recomendada para aproximar paridade **sem** reabrir o Flask:
 4. **Cadastros** — [#6](https://github.com/Krsoliveira/sga-web-flask/issues/6)
 5. **POPs** — [#7](https://github.com/Krsoliveira/sga-web-flask/issues/7)
 6. **Usuários e perfil** — [#8](https://github.com/Krsoliveira/sga-web-flask/issues/8)
-7. **Remover legado Flask** — [#9](https://github.com/Krsoliveira/sga-web-flask/issues/9) (após 1–6)
+7. ~~**Remover legado Flask**~~ — [#9](https://github.com/Krsoliveira/sga-web-flask/issues/9) **concluído**
 
 Outras issues: [#2](https://github.com/Krsoliveira/sga-web-flask/issues/2) (lições → ia-memory no fim do projeto).
 
