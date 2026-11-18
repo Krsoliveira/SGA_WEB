@@ -5,7 +5,7 @@
 
 ## Contexto
 
-O SGA nasceu como um monólito em Python/Flask ([app.py](../../app.py) e [database.py](../../database.py)) renderizando templates Jinja2 com Bootstrap 5 via CDN e conectado a SQL Server via `pyodbc` (com resquícios de SQLite e pacotes desktop como `ttkthemes` em `requirements.txt`). O projeto apresentava ausência de validação tipada de contratos, falta de migrações versionadas, zero testes automatizados, acoplamento direto entre rotas HTML e ORM, e interface distante dos padrões corporativos modernos de acessibilidade (WCAG 2.2 AA), estados de tela e componentização.
+O SGA nasceu como um monólito em Python/Flask (Jinja2, SQL Server/`pyodbc`, SQLite local) na raiz do repositório — **removido** na migração. Esse legado apresentava ausência de validação tipada de contratos, falta de migrações versionadas, zero testes automatizados, acoplamento direto entre rotas HTML e ORM, e interface distante dos padrões corporativos modernos de acessibilidade (WCAG 2.2 AA), estados de tela e componentização.
 
 ## Alternativas consideradas
 
@@ -17,7 +17,7 @@ O SGA nasceu como um monólito em Python/Flask ([app.py](../../app.py) e [databa
 Adotar a **Alternativa 2**:
 - **Backend:** FastAPI + Pydantic v2 + SQLAlchemy 2 + PostgreSQL 17. **Migrações:** Flyway desde [ADR-0006](./ADR-0006-migracoes-banco-flyway.md) (cutover a partir de Alembic legado no repositório).
 - **Frontend:** SPA em React 19 + TypeScript + Vite + MUI + TanStack Query + Vitest.
-- **Transição:** construir `backend/` e `frontend/` de forma limpa e testada em branches dedicadas, removendo o código Flask/Jinja2 legado apenas quando a paridade funcional e a suíte de testes estiverem comprovadas.
+- **Transição:** concluída para o núcleo da API e do dashboard React; código Flask/Jinja2 da raiz **removido** (repositório contém apenas `backend/`, `frontend/` e `docs/`). Paridade de telas segue pelo roadmap em `docs/paridade-legado-api-frontend.md`.
 
 ## Consequências
 
