@@ -15,12 +15,12 @@ O SGA nasceu como um monólito em Python/Flask ([app.py](../../app.py) e [databa
 ## Decisão
 
 Adotar a **Alternativa 2**:
-- **Backend:** FastAPI + Pydantic v2 + SQLAlchemy 2 + Alembic + PostgreSQL 17.
+- **Backend:** FastAPI + Pydantic v2 + SQLAlchemy 2 + PostgreSQL 17. **Migrações:** Flyway desde [ADR-0006](./ADR-0006-migracoes-banco-flyway.md) (cutover a partir de Alembic legado no repositório).
 - **Frontend:** SPA em React 19 + TypeScript + Vite + MUI + TanStack Query + Vitest.
 - **Transição:** construir `backend/` e `frontend/` de forma limpa e testada em branches dedicadas, removendo o código Flask/Jinja2 legado apenas quando a paridade funcional e a suíte de testes estiverem comprovadas.
 
 ## Consequências
 
 - **Positivas:** contratos `/api/v1` autodocumentados e validados no servidor; fim da dependência de ODBC Driver da Microsoft em dev/CI; suporte nativo a `TIMESTAMPTZ` (UTC) e `JSONB` no PostgreSQL; reuso direto das práticas e lições consolidadas de FastAPI/Alembic e React/MUI/Vitest.
-- **Negativas / Cuidados:** exige manter dois processos em desenvolvimento (API e Vite) mais o container PostgreSQL; migrações Alembic assíncronas devem ser executadas em processo separado do `lifespan` do Uvicorn para evitar bloqueio de event loop.
+- **Negativas / Cuidados:** exige manter dois processos em desenvolvimento (API e Vite) mais o container PostgreSQL; migrações (Flyway, [ADR-0006](./ADR-0006-migracoes-banco-flyway.md)) devem ser executadas em processo separado do `lifespan` do Uvicorn.
 

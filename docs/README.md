@@ -6,6 +6,8 @@
 | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [DEV.md](./DEV.md)                                                   | Ambiente local: Docker, scripts, portas, login inicial               |
 | [arquitetura-e-principios.md](./arquitetura-e-principios.md)         | Clean Architecture, SOLID e mapeamento para `backend/` e `frontend/` |
+| [arquitetura-dominio-e-calculos.md](./arquitetura-dominio-e-calculos.md) | Segregação de cálculos em `domain/metricas/` |
+| [migracoes-flyway.md](./migracoes-flyway.md) | Regras Flyway: nomenclatura, CI, cutover Alembic |
 | [paridade-legado-api-frontend.md](./paridade-legado-api-frontend.md) | Mapa Flask × API × React (paridade e roadmap)                        |
 | [especificacao-metricas-plano-acao-comparativo.md](./especificacao-metricas-plano-acao-comparativo.md) | Plano de ação, nota 0–5, comparativo por UUID e roadmap |
 | [processo-entrega.md](./processo-entrega.md)                         | Issues, branches, PR, CI, definição de pronto, autoria               |
