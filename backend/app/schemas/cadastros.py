@@ -9,6 +9,7 @@ class FilialOutput(OrmOutputSchema):
     id: int
     nome: str
     cidade: str
+    tipo_negocio_id: int
     ativa: bool
     criado_em: datetime
 
@@ -16,6 +17,7 @@ class FilialOutput(OrmOutputSchema):
 class FilialCreateRequest(StrictInputSchema):
     nome: str = Field(..., min_length=2, max_length=120)
     cidade: str = Field(..., min_length=2, max_length=100)
+    tipo_negocio_id: int = Field(..., gt=0)
     ativa: bool = True
 
     @field_validator("nome", "cidade")
@@ -29,6 +31,7 @@ class FilialCreateRequest(StrictInputSchema):
 class FilialUpdateRequest(StrictInputSchema):
     nome: str | None = Field(default=None, min_length=2, max_length=120)
     cidade: str | None = Field(default=None, min_length=2, max_length=100)
+    tipo_negocio_id: int | None = Field(default=None, gt=0)
     ativa: bool | None = None
 
     @field_validator("nome", "cidade")

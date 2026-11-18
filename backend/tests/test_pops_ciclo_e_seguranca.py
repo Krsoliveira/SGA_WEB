@@ -12,11 +12,11 @@ from app.models.entities import (
     AtividadeAuditoria,
     Auditoria,
     Categoria,
-    Filial,
     TrilhaAuditoria,
     Usuario,
 )
 from app.repositories.pops_repo import listar_pops_publicados_por_categoria
+from tests.helpers import criar_filial
 
 
 def _criar_usuario(
@@ -269,10 +269,7 @@ def test_exclusao_fisica_permitida_apenas_em_rascunho_sem_auditorias_vinculadas(
         db_session, codigo="GER-POP3", username="gerente.pop3", role=Role.MANAGER
     )
     cat = _criar_categoria(db_session, "Logística Reversa")
-    filial = Filial(nome="CD Norte", cidade="Joinville", ativa=True)
-    db_session.add(filial)
-    db_session.commit()
-    db_session.refresh(filial)
+    filial = criar_filial(db_session, "CD Norte")
 
     h_gerente = _headers(gerente, test_settings)
 

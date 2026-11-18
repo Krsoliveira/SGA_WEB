@@ -2,9 +2,12 @@ import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { CatalogoAtividadesPage } from '../pages/admin/CatalogoAtividadesPage'
+import { TiposNegocioPage } from '../pages/admin/TiposNegocioPage'
 import { AuditoriaDetalhePage } from '../pages/AuditoriaDetalhePage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
+import { AdminRoute } from './AdminRoute'
 
 function Protected() {
   const { token, usuario, carregando } = useAuth()
@@ -20,6 +23,10 @@ export function AppRouter() {
       <Route element={<Protected />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
+        <Route element={<AdminRoute />}>
+          <Route path="/admin/tipos-negocio" element={<TiposNegocioPage />} />
+          <Route path="/admin/catalogo-atividades" element={<CatalogoAtividadesPage />} />
+        </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
