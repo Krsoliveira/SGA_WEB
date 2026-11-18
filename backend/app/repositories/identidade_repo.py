@@ -76,6 +76,22 @@ def buscar_catalogo_por_uuid(session: Session, item_uuid: UUID) -> CatalogoAtivi
     return session.scalar(stmt)
 
 
+def listar_catalogo_ativo_por_tipo_negocio(
+    session: Session,
+    tipo_negocio_id: int,
+) -> list[CatalogoAtividadePadrao]:
+    """Itens ativos do catálogo para herança na abertura do relatório (Fase 3)."""
+    stmt = (
+        select(CatalogoAtividadePadrao)
+        .where(
+            CatalogoAtividadePadrao.tipo_negocio_id == tipo_negocio_id,
+            CatalogoAtividadePadrao.ativa.is_(True),
+        )
+        .order_by(CatalogoAtividadePadrao.titulo.asc(), CatalogoAtividadePadrao.id.asc())
+    )
+    return list(session.scalars(stmt).all())
+
+
 def listar_catalogo_paginado(
     session: Session,
     *,

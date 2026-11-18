@@ -328,6 +328,16 @@ class AtividadeAuditoria(Base):
         ForeignKey("pops.id", ondelete="SET NULL"),
         nullable=True,
     )
+    catalogo_atividade_id: Mapped[int | None] = mapped_column(
+        ForeignKey("catalogo_atividades_padrao.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    catalogo_atividade_uuid: Mapped[UUID | None] = mapped_column(nullable=True, index=True)
+    peso_catalogo: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
+    nao_realizada_nesta_visita: Mapped[bool] = mapped_column(
+        default=False,
+        nullable=False,
+    )
     realizado_por_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuarios.id", ondelete="SET NULL"),
         nullable=True,
