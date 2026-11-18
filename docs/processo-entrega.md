@@ -22,6 +22,10 @@ Somente o titular do repositório em commits, branches e PRs. Proibido `Co-autho
 
 Parar e alinhar antes de codar: contrato `/api/v1`, migração com dados, auth/LGPD, infra multi-camada.
 
+**Migrações de banco:** seguir [`migracoes-flyway.md`](./migracoes-flyway.md) e [ADR-0006](./adr/ADR-0006-migracoes-banco-flyway.md). Todo DDL via novo `V…` em `backend/flyway/sql/`; sem editar migrações já aplicadas.
+
+**Cálculos e métricas:** seguir [`arquitetura-dominio-e-calculos.md`](./arquitetura-dominio-e-calculos.md) e [ADR-0007](./adr/ADR-0007-clean-architecture-calculos-dominio.md). Regras em `app/domain/`; testes unitários obrigatórios.
+
 ## Definição de pronto
 
 Comandos em [`DEV.md`](./DEV.md).
