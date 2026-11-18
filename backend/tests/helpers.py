@@ -1,10 +1,11 @@
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.security import criar_access_token, gerar_hash_senha
 from app.domain.enums import Role, StatusPOP, TipoBlocoPOP
-from app.models.entities import POP, Categoria, Filial, PassoPOP, Usuario
+from app.models.entities import POP, Categoria, Filial, PassoPOP, TipoNegocio, Usuario
 
 SENHA_PADRAO = "SenhaSegura123"
 
@@ -41,8 +42,20 @@ def criar_categoria(session: Session, nome: str, *, ativa: bool = True) -> Categ
     return categoria
 
 
+def garantir_tipo_negocio_geral(session: Session) -> TipoNegocio:
+    existente = session.scalar(select(TipoNegocio).where(TipoNegocio.codigo == "GERAL"))
+    if existente is not None:
+        return existente
+    tipo = TipoNegocio(codigo="GERAL", nome="Geral", ativa=True)
+    session.add(tipo)
+    session.commit()
+    session.refresh(tipo)
+    return tipo
+
+
 def criar_filial(session: Session, nome: str, *, ativa: bool = True) -> Filial:
-    filial = Filial(nome=nome, cidade="Curitiba", ativa=ativa)
+    tipo = garantir_tipo_negocio_geral(session)
+    filial = Filial(nome=nome, cidade="Curitiba", tipo_negocio_id=tipo.id, ativa=ativa)
     session.add(filial)
     session.commit()
     session.refresh(filial)

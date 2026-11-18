@@ -11,6 +11,7 @@ from app.repositories.cadastros_repo import (
     listar_categorias_paginadas,
     listar_filiais_paginadas,
 )
+from app.repositories.identidade_repo import buscar_tipo_negocio_por_id
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE, PaginaResultado
 from app.repositories.trilha_repo import registrar_trilha_auditoria
 from app.schemas.cadastros import (
@@ -55,9 +56,16 @@ def criar_filial(
     if existe_filial_com_nome(session, dados.nome):
         raise ConflitoDeEstadoError("Já existe uma filial cadastrada com este nome.")
 
+    tipo_negocio = buscar_tipo_negocio_por_id(session, dados.tipo_negocio_id)
+    if tipo_negocio is None:
+        raise RecursoNaoEncontradoError("Tipo de negócio informado não encontrado.")
+    if not tipo_negocio.ativa:
+        raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
+
     filial = Filial(
         nome=dados.nome,
         cidade=dados.cidade,
+        tipo_negocio_id=tipo_negocio.id,
         ativa=dados.ativa,
     )
     session.add(filial)
@@ -103,6 +111,13 @@ def atualizar_filial(
         filial.cidade = dados.cidade
     if "ativa" in campos_enviados and dados.ativa is not None:
         filial.ativa = dados.ativa
+    if "tipo_negocio_id" in campos_enviados and dados.tipo_negocio_id is not None:
+        tipo_negocio = buscar_tipo_negocio_por_id(session, dados.tipo_negocio_id)
+        if tipo_negocio is None:
+            raise RecursoNaoEncontradoError("Tipo de negócio informado não encontrado.")
+        if not tipo_negocio.ativa:
+            raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
+        filial.tipo_negocio_id = tipo_negocio.id
 
     session.flush()
     registrar_trilha_auditoria(
