@@ -27,11 +27,15 @@ from app.repositories.query_utils import (
     padrao_contem_like,
     paginar_consulta,
 )
+from tests.helpers import garantir_tipo_negocio_geral
 
 TABELAS_DOMINIO_SGA = {
     "usuarios",
     "filiais",
     "categorias",
+    "tipos_negocio",
+    "catalogo_atividades_padrao",
+    "catalogo_atividade_peso_historico",
     "sequencias_relatorio_anual",
     "pops",
     "passos_pop",
@@ -67,11 +71,12 @@ def test_busca_like_escapa_curingas_e_paginacao_aplica_teto() -> None:
     Base.metadata.create_all(engine)
 
     with Session(engine) as session:
+        tipo_id = garantir_tipo_negocio_geral(session).id
         session.add_all(
             [
-                Filial(nome="Unidade Matriz", cidade="Curitiba"),
-                Filial(nome="Filial_Sul", cidade="Joinville"),
-                Filial(nome="Filial 100% Digital", cidade="São Paulo"),
+                Filial(nome="Unidade Matriz", cidade="Curitiba", tipo_negocio_id=tipo_id),
+                Filial(nome="Filial_Sul", cidade="Joinville", tipo_negocio_id=tipo_id),
+                Filial(nome="Filial 100% Digital", cidade="São Paulo", tipo_negocio_id=tipo_id),
             ]
         )
         session.commit()
@@ -86,7 +91,7 @@ def test_busca_like_escapa_curingas_e_paginacao_aplica_teto() -> None:
         assert res_percent.items[0].nome == "Filial 100% Digital"
 
         # Busca por "Filial_S" com "_" escapado não casa com "Filial X"
-        session.add(Filial(nome="FilialXSul", cidade="Londrina"))
+        session.add(Filial(nome="FilialXSul", cidade="Londrina", tipo_negocio_id=tipo_id))
         session.commit()
         stmt_underscore = select(Filial).where(
             Filial.nome.ilike(padrao_contem_like("Filial_Sul"), escape=LIKE_ESCAPE_CHAR)
@@ -340,14 +345,16 @@ def test_calculo_total_paginas_e_ciclo_de_sessao_get_db(
         # Caminho de sucesso do gerador get_db() + cálculo de total_pages vazio e paginado
         gen_ok = get_db()
         sessao = next(gen_ok)
+        garantir_tipo_negocio_geral(sessao)
         vazio = paginar_consulta(sessao, select(Filial), page=1, size=2)
         assert vazio.total_pages == 0
 
+        tipo_id = garantir_tipo_negocio_geral(sessao).id
         sessao.add_all(
             [
-                Filial(nome="Filial A", cidade="Curitiba"),
-                Filial(nome="Filial B", cidade="Joinville"),
-                Filial(nome="Filial C", cidade="Florianópolis"),
+                Filial(nome="Filial A", cidade="Curitiba", tipo_negocio_id=tipo_id),
+                Filial(nome="Filial B", cidade="Joinville", tipo_negocio_id=tipo_id),
+                Filial(nome="Filial C", cidade="Florianópolis", tipo_negocio_id=tipo_id),
             ]
         )
         sessao.commit()
@@ -360,7 +367,10 @@ def test_calculo_total_paginas_e_ciclo_de_sessao_get_db(
         # Em exceção não tratada, get_db() deve fazer rollback e descartar gravação pendente
         gen_erro = get_db()
         sessao_erro = next(gen_erro)
-        sessao_erro.add(Filial(nome="Filial Abortada", cidade="Maringá"))
+        tipo_abort = garantir_tipo_negocio_geral(sessao_erro).id
+        sessao_erro.add(
+            Filial(nome="Filial Abortada", cidade="Maringá", tipo_negocio_id=tipo_abort)
+        )
         sessao_erro.flush()
         with pytest.raises(RuntimeError, match="falha simulada"):
             gen_erro.throw(RuntimeError("falha simulada"))

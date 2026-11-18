@@ -42,8 +42,38 @@ export interface FilialOutput {
   id: number
   nome: string
   cidade: string
+  tipo_negocio_id: number
   ativa: boolean
   criado_em: string
+}
+
+export interface TipoNegocioOutput {
+  id: number
+  codigo: string
+  nome: string
+  ativa: boolean
+  criado_em: string
+}
+
+export interface CatalogoAtividadePadraoOutput {
+  id: number
+  uuid: string
+  tipo_negocio_id: number
+  titulo: string
+  descricao: string | null
+  peso: string
+  ativa: boolean
+  criado_em: string
+  atualizado_em: string
+}
+
+export interface CatalogoPesoHistoricoOutput {
+  id: number
+  catalogo_atividade_id: number
+  peso_anterior: string
+  peso_novo: string
+  alterado_por_id: number
+  alterado_em: string
 }
 
 export interface CategoriaOutput {

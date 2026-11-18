@@ -1,4 +1,6 @@
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined'
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined'
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
 import Box from '@mui/material/Box'
 import Drawer from '@mui/material/Drawer'
@@ -30,6 +32,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ListItemIcon sx={{ color: 'inherit', minWidth: 40 }}><AssessmentOutlinedIcon /></ListItemIcon>
             <ListItemText primary="Auditorias" />
           </ListItemButton>
+          {usuario?.role === 'ADMIN' && (
+            <>
+              <ListItemButton component={RouterLink} to="/admin/tipos-negocio" selected={loc.pathname.startsWith('/admin/tipos-negocio')}>
+                <ListItemIcon sx={{ color: 'inherit', minWidth: 40 }}><AccountTreeOutlinedIcon /></ListItemIcon>
+                <ListItemText primary="Tipos de negócio" />
+              </ListItemButton>
+              <ListItemButton component={RouterLink} to="/admin/catalogo-atividades" selected={loc.pathname.startsWith('/admin/catalogo-atividades')}>
+                <ListItemIcon sx={{ color: 'inherit', minWidth: 40 }}><CategoryOutlinedIcon /></ListItemIcon>
+                <ListItemText primary="Catálogo padrão" />
+              </ListItemButton>
+            </>
+          )}
         </List>
         <Box sx={{ p: 2 }}>
           <Typography variant="body2" noWrap>{usuario?.nome_completo}</Typography>
