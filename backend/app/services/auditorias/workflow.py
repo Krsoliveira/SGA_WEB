@@ -21,6 +21,7 @@ from app.services.auditorias.alcance import (
     carregar_auditoria_no_alcance,
     recarregar_auditoria_completa,
 )
+from app.services.auditorias.nota_conclusao import aplicar_snapshot_nota_na_auditoria
 from app.services.auditorias.plano_acao import validar_plano_acao_para_transicao
 
 
@@ -144,6 +145,7 @@ def concluir_auditoria(
     )
     if not forcada:
         validar_plano_acao_para_transicao(auditoria)
+        aplicar_snapshot_nota_na_auditoria(auditoria)
     instante = utc_now()
     auditoria.status = StatusAuditoria.CONCLUIDO
     auditoria.contexto_apresentacao = dados.contexto_apresentacao.strip()
@@ -154,6 +156,8 @@ def concluir_auditoria(
     session.flush()
 
     detalhes: dict[str, Any] = {"conclusao_forcada": forcada}
+    if auditoria.nota_final is not None:
+        detalhes["nota_final"] = str(auditoria.nota_final)
     if forcada:
         detalhes["justificativa"] = (dados.justificativa_forcada or "").strip()
     registrar_trilha_auditoria(

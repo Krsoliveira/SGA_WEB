@@ -272,6 +272,8 @@ class Auditoria(Base):
     plano_descricao_acoes: Mapped[str | None] = mapped_column(Text, nullable=True)
     plano_prazo_alvo: Mapped[date | None] = mapped_column(Date, nullable=True)
     plano_responsavel: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    nota_final: Mapped[Decimal | None] = mapped_column(Numeric(4, 1), nullable=True)
+    nota_calculo_detalhe: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     categoria_id: Mapped[int] = mapped_column(
         ForeignKey("categorias.id", ondelete="RESTRICT"),
