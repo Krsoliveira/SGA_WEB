@@ -304,6 +304,7 @@ def test_fluxo_completo_de_estados_com_bloqueios_e_segregacao(
     assert concluida.status_code == 200
     assert concluida.json()["status"] == "CONCLUIDO"
     assert concluida.json()["concluido_em"] is not None
+    assert concluida.json()["nota_final"] is not None
 
     # Relatório concluído é imutável.
     assert (
