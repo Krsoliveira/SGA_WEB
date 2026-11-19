@@ -68,11 +68,12 @@ def serializar_resultado_nota(resultado: ResultadoNotaRelatorio) -> dict[str, An
     }
 
 
-def _serializar_linha(linha: DetalheLinhaNota) -> dict[str, str]:
+def _serializar_linha(linha: DetalheLinhaNota) -> dict[str, str | bool]:
     return {
         "situacao": linha.situacao.value,
         "peso": str(linha.peso),
         "pontuacao_base": str(linha.pontuacao_base),
         "contribuicao": str(linha.contribuicao),
         "penalidade_reincidencia": str(linha.penalidade_reincidencia),
+        "reincidencia": linha.reincidencia,
     }

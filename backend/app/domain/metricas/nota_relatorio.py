@@ -26,6 +26,7 @@ class DetalheLinhaNota:
     pontuacao_base: Decimal
     contribuicao: Decimal
     penalidade_reincidencia: Decimal
+    reincidencia: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +91,7 @@ def calcular_nota_relatorio(linhas: Sequence[LinhaNota]) -> ResultadoNotaRelator
                 pontuacao_base=pontos,
                 contribuicao=contribuicao,
                 penalidade_reincidencia=penalidade,
+                reincidencia=linha.reincidencia,
             )
         )
         soma_contribuicoes += contribuicao

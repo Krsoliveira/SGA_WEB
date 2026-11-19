@@ -6,6 +6,7 @@ from app.services.auditorias.atividades import (
     criar_atividade,
     remover_atividade,
 )
+from app.services.auditorias.comparativo_visita import obter_comparativo_visita
 from app.services.auditorias.consultas import listar_auditorias, obter_auditoria, resumir_dashboard
 from app.services.auditorias.plano_acao import atualizar_plano_acao
 from app.services.auditorias.relatorio import atualizar_auditoria, criar_auditoria
@@ -27,6 +28,7 @@ __all__ = [
     "criar_auditoria",
     "listar_auditorias",
     "obter_auditoria",
+    "obter_comparativo_visita",
     "rejeitar_auditoria",
     "remover_atividade",
     "resumir_dashboard",

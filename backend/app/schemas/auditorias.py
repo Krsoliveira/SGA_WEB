@@ -82,6 +82,7 @@ class AtividadeUpdateRequest(StrictInputSchema):
     nao_conformidade: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
     recomendacao: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
     situacao: SituacaoAtividade | None = None
+    nao_realizada_nesta_visita: bool | None = None
     periodo_inicio: date | None = None
     periodo_fim: date | None = None
     extensao_exames: str | None = Field(default=None, max_length=200)
@@ -91,6 +92,23 @@ class AtividadeUpdateRequest(StrictInputSchema):
     @classmethod
     def situacao_nao_nula(cls, valor: SituacaoAtividade | None) -> SituacaoAtividade | None:
         return valor
+
+
+class ItemComparativoVisitaOutput(BaseModel):
+    catalogo_uuid: UUID
+    tipo: str
+    reincidencia: bool
+    situacao_anterior: SituacaoAtividade | None = None
+    situacao_atual: SituacaoAtividade | None = None
+    nao_realizada_nesta_visita: bool
+
+
+class ComparativoVisitaOutput(BaseModel):
+    auditoria_id: int
+    filial_id: int
+    auditoria_anterior_id: int | None = None
+    auditoria_anterior_codigo: str | None = None
+    itens: list[ItemComparativoVisitaOutput]
 
 
 class AtividadeOutput(OrmOutputSchema):

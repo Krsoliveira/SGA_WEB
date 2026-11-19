@@ -145,7 +145,7 @@ def concluir_auditoria(
     )
     if not forcada:
         validar_plano_acao_para_transicao(auditoria)
-        aplicar_snapshot_nota_na_auditoria(auditoria)
+        aplicar_snapshot_nota_na_auditoria(session, auditoria)
     instante = utc_now()
     auditoria.status = StatusAuditoria.CONCLUIDO
     auditoria.contexto_apresentacao = dados.contexto_apresentacao.strip()
