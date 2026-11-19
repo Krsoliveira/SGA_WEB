@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.core.errors import RecursoNaoEncontradoError, RegraDeNegocioError
+from app.domain.enums import SituacaoAtividade
 from app.domain.policies import exigir_auditoria_em_elaboracao, validar_campos_situacao_atividade
 from app.models.base import utc_now
 from app.models.entities import AtividadeAuditoria, Auditoria, Usuario
@@ -76,11 +77,19 @@ def atualizar_atividade(
         if not (valor is None and campo in {"atividade_desc", "situacao"})
     }
     situacao = alteracoes.get("situacao", atividade.situacao)
-    validar_campos_situacao_atividade(
-        situacao=situacao,
-        nao_conformidade=alteracoes.get("nao_conformidade", atividade.nao_conformidade),
-        recomendacao=alteracoes.get("recomendacao", atividade.recomendacao),
+    nao_realizada = alteracoes.get(
+        "nao_realizada_nesta_visita", atividade.nao_realizada_nesta_visita
     )
+    if nao_realizada and situacao == SituacaoAtividade.PENDENTE:
+        raise RegraDeNegocioError(
+            "Marque uma situação definitiva antes de indicar 'não realizada nesta visita'."
+        )
+    if not nao_realizada:
+        validar_campos_situacao_atividade(
+            situacao=situacao,
+            nao_conformidade=alteracoes.get("nao_conformidade", atividade.nao_conformidade),
+            recomendacao=alteracoes.get("recomendacao", atividade.recomendacao),
+        )
     inicio = alteracoes.get("periodo_inicio", atividade.periodo_inicio)
     fim = alteracoes.get("periodo_fim", atividade.periodo_fim)
     if inicio is not None and fim is not None and fim < inicio:
