@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -143,11 +144,13 @@ class AuditoriaResumoOutput(BaseModel):
     criado_em: datetime
     atualizado_em: datetime
     concluido_em: datetime | None
+    nota_final: Decimal | None = None
 
 
 class AuditoriaDetalheOutput(AuditoriaResumoOutput):
     notas_revisao: str | None
     contexto_apresentacao: str | None
+    nota_calculo_detalhe: dict[str, Any] | None = None
     plano_acao: PlanoAcaoOutput
     atividades: list[AtividadeOutput]
     anexos: list[AnexoOutput]
@@ -180,6 +183,7 @@ def montar_resumo(auditoria: Auditoria) -> AuditoriaResumoOutput:
         criado_em=auditoria.criado_em,
         atualizado_em=auditoria.atualizado_em,
         concluido_em=auditoria.concluido_em,
+        nota_final=auditoria.nota_final,
     )
 
 
@@ -199,6 +203,7 @@ def montar_detalhe(auditoria: Auditoria) -> AuditoriaDetalheOutput:
         **resumo.model_dump(),
         notas_revisao=auditoria.notas_revisao,
         contexto_apresentacao=auditoria.contexto_apresentacao,
+        nota_calculo_detalhe=auditoria.nota_calculo_detalhe,
         plano_acao=montar_plano_acao(auditoria),
         atividades=[AtividadeOutput.model_validate(a) for a in auditoria.atividades],
         anexos=[AnexoOutput.model_validate(a) for a in auditoria.anexos],
