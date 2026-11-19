@@ -84,7 +84,8 @@ def atualizar_atividade(
         raise RegraDeNegocioError(
             "Marque uma situação definitiva antes de indicar 'não realizada nesta visita'."
         )
-    if not nao_realizada:
+    apenas_situacao = set(alteracoes) == {"situacao"}
+    if not nao_realizada and not apenas_situacao:
         validar_campos_situacao_atividade(
             situacao=situacao,
             nao_conformidade=alteracoes.get("nao_conformidade", atividade.nao_conformidade),

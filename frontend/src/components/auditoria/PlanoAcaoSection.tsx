@@ -54,7 +54,8 @@ export function PlanoAcaoSection({ token, auditoria }: Props) {
         Plano de ação
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Obrigatório para submissão e conclusão quando houver ressalvas ou irregularidades.
+        Preencha quando houver ressalvas ou irregularidades nas atividades. Obrigatório somente ao
+        submeter o relatório para revisão.
       </Typography>
       {editavel ? (
         <PlanoAcaoFormulario
