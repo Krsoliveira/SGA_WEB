@@ -22,6 +22,12 @@ PLANO = {
 }
 
 
+def _id_auditoria(payload: dict[str, object]) -> int:
+    valor = payload["id"]
+    assert isinstance(valor, int)
+    return valor
+
+
 def _concluir_relatorio(
     api_client: TestClient,
     *,
@@ -118,7 +124,7 @@ def test_conclusao_aplica_penalidade_reincidencia_na_nota(
         api_client,
         h_auditor=h_auditor,
         h_gerente=h_gerente,
-        auditoria_id=int(primeira["id"]),
+        auditoria_id=_id_auditoria(primeira),
         exige_plano=True,
     )
 
@@ -152,7 +158,7 @@ def test_conclusao_aplica_penalidade_reincidencia_na_nota(
         api_client,
         h_auditor=h_auditor,
         h_gerente=h_gerente,
-        auditoria_id=int(segunda["id"]),
+        auditoria_id=_id_auditoria(segunda),
         exige_plano=True,
     )
     detalhe = api_client.get(f"{base2}", headers=h_auditor).json()
@@ -207,7 +213,7 @@ def test_patch_nao_realizada_nesta_visita_fora_da_nota(
         api_client,
         h_auditor=h_auditor,
         h_gerente=h_gerente,
-        auditoria_id=int(auditoria["id"]),
+        auditoria_id=_id_auditoria(auditoria),
         exige_plano=False,
     )
     detalhe = api_client.get(base, headers=h_auditor).json()
