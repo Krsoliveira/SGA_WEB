@@ -3,6 +3,8 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { CatalogoAtividadesPage } from '../pages/admin/CatalogoAtividadesPage'
+import { CategoriasPage } from '../pages/admin/CategoriasPage'
+import { FiliaisPage } from '../pages/admin/FiliaisPage'
 import { TiposNegocioPage } from '../pages/admin/TiposNegocioPage'
 import { AuditoriaDetalhePage } from '../pages/AuditoriaDetalhePage'
 import { DashboardPage } from '../pages/DashboardPage'
@@ -24,6 +26,8 @@ export function AppRouter() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
         <Route element={<AdminRoute />}>
+          <Route path="/admin/filiais" element={<FiliaisPage />} />
+          <Route path="/admin/categorias" element={<CategoriasPage />} />
           <Route path="/admin/tipos-negocio" element={<TiposNegocioPage />} />
           <Route path="/admin/catalogo-atividades" element={<CatalogoAtividadesPage />} />
         </Route>

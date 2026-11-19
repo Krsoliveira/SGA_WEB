@@ -60,6 +60,21 @@ def validar_campos_situacao_atividade(
             raise RegraDeNegocioError(msg)
 
 
+def validar_nc_das_atividades_para_submissao(
+    *,
+    atividades: Sequence[tuple[SituacaoAtividade, str | None, str | None, bool]],
+) -> None:
+    """Garante não conformidade e recomendação antes da submissão (preenchimento pode ser posterior à situação)."""
+    for situacao, nao_conformidade, recomendacao, nao_realizada_nesta_visita in atividades:
+        if nao_realizada_nesta_visita:
+            continue
+        validar_campos_situacao_atividade(
+            situacao=situacao,
+            nao_conformidade=nao_conformidade,
+            recomendacao=recomendacao,
+        )
+
+
 def validar_transicao_submissao(
     *,
     status_atual: StatusAuditoria,
@@ -68,6 +83,7 @@ def validar_transicao_submissao(
     equipe_ids: set[int],
     realizado_por_id: int,
     situacoes_atividades: Sequence[SituacaoAtividade],
+    atividades_para_nc: Sequence[tuple[SituacaoAtividade, str | None, str | None, bool]] | None = None,
 ) -> None:
     """Valida todas as pré-condições para submeter um relatório sem mutar o agregado."""
     exigir_alcance_sobre_auditoria(
@@ -85,6 +101,8 @@ def validar_transicao_submissao(
     if SituacaoAtividade.PENDENTE in situacoes_atividades:
         msg = "Todas as atividades devem ser avaliadas antes da submissão para revisão."
         raise RegraDeNegocioError(msg)
+    if atividades_para_nc is not None:
+        validar_nc_das_atividades_para_submissao(atividades=atividades_para_nc)
 
 
 def validar_transicao_aprovacao(
