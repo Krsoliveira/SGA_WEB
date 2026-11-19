@@ -6,6 +6,14 @@ export type StatusAuditoria =
   | 'APROVADO'
   | 'CONCLUIDO'
 
+export type SituacaoAtividade =
+  | 'PENDENTE'
+  | 'SEM_IRREGULARIDADES'
+  | 'SEM_IRREGULARIDADES_COM_RESSALVA'
+  | 'IRREGULARIDADE_LEVE'
+  | 'IRREGULARIDADE_GRAVE'
+  | 'FRAUDE'
+
 export interface UsuarioOutput {
   id: number
   codigo: string
@@ -83,6 +91,53 @@ export interface CategoriaOutput {
   criado_em: string
 }
 
+export interface PlanoAcaoOutput {
+  exigido: boolean
+  descricao_acoes: string | null
+  prazo_alvo: string | null
+  responsavel: string | null
+}
+
+export interface AtividadeAuditoria {
+  id: number
+  atividade_desc: string
+  situacao: SituacaoAtividade
+  catalogo_atividade_uuid: string | null
+  nao_realizada_nesta_visita: boolean
+  nao_conformidade: string | null
+  recomendacao: string | null
+}
+
+export interface ItemComparativoVisita {
+  catalogo_uuid: string
+  tipo: string
+  reincidencia: boolean
+  situacao_anterior: SituacaoAtividade | null
+  situacao_atual: SituacaoAtividade | null
+  nao_realizada_nesta_visita: boolean
+}
+
+export interface ComparativoVisitaOutput {
+  auditoria_id: number
+  filial_id: number
+  auditoria_anterior_id: number | null
+  auditoria_anterior_codigo: string | null
+  itens: ItemComparativoVisita[]
+}
+
+export interface PlanoAcaoUpdateBody {
+  descricao_acoes: string
+  prazo_alvo: string
+  responsavel: string
+}
+
+export interface AtividadeUpdateBody {
+  situacao?: SituacaoAtividade
+  nao_realizada_nesta_visita?: boolean
+  nao_conformidade?: string
+  recomendacao?: string
+}
+
 export interface AuditoriaResumo {
   id: number
   codigo_relatorio: string
@@ -96,6 +151,7 @@ export interface AuditoriaResumo {
   data_inicio: string
   data_final: string | null
   criado_em: string
+  nota_final: string | null
 }
 
 export interface AuditoriaDetalhe extends AuditoriaResumo {
@@ -104,9 +160,11 @@ export interface AuditoriaDetalhe extends AuditoriaResumo {
   aprovado_por_id: number | null
   notas_revisao: string | null
   contexto_apresentacao: string | null
+  nota_calculo_detalhe: Record<string, unknown> | null
+  plano_acao: PlanoAcaoOutput
   atualizado_em: string
   concluido_em: string | null
-  atividades: { id: number; atividade_desc: string; situacao: string }[]
+  atividades: AtividadeAuditoria[]
   anexos: { id: number; nome_original: string }[]
 }
 

@@ -1,21 +1,20 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
 import { Link as RouterLink, useParams } from 'react-router-dom'
 import { obterAuditoria } from '../api/auditorias'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
+import { AtividadesAuditoriaSection } from '../components/auditoria/AtividadesAuditoriaSection'
+import { ComparativoVisitaSection } from '../components/auditoria/ComparativoVisitaSection'
+import { PlanoAcaoSection } from '../components/auditoria/PlanoAcaoSection'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
-import { formatarData } from '../utils/formatacao'
+import { formatarData, formatarNota } from '../utils/formatacao'
 
 export function AuditoriaDetalhePage() {
   const { id } = useParams()
@@ -78,7 +77,17 @@ export function AuditoriaDetalhePage() {
         <Typography variant="h4" component="h1" sx={{ flex: 1 }}>
           Relatório {a.codigo_relatorio}
         </Typography>
-        <StatusAuditoriaBadge status={a.status} />
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+          {a.nota_final != null && (
+            <Chip
+              label={`Nota ${formatarNota(a.nota_final)}`}
+              color="primary"
+              variant="outlined"
+              sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}
+            />
+          )}
+          <StatusAuditoriaBadge status={a.status} />
+        </Box>
       </Box>
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Typography variant="body2" color="text.secondary">
@@ -87,35 +96,21 @@ export function AuditoriaDetalhePage() {
         <Typography variant="body2" color="text.secondary">
           Responsável: {a.realizado_por_nome} · Início: {formatarData(a.data_inicio)}
         </Typography>
+        {a.contexto_apresentacao && (
+          <Typography variant="body2" sx={{ mt: 1 }}>
+            Contexto da apresentação: {a.contexto_apresentacao}
+          </Typography>
+        )}
         {a.notas_revisao && (
           <Typography variant="body2" sx={{ mt: 1 }}>
             Notas da revisão: {a.notas_revisao}
           </Typography>
         )}
       </Paper>
-      <Typography variant="h6" sx={{ mb: 1 }}>
-        Atividades ({a.atividades.length})
-      </Typography>
-      {a.atividades.length === 0 ? (
-        <Alert severity="info">Nenhuma atividade cadastrada ainda.</Alert>
-      ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Descrição</TableCell>
-              <TableCell>Situação</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {a.atividades.map((at) => (
-              <TableRow key={at.id}>
-                <TableCell>{at.atividade_desc}</TableCell>
-                <TableCell>{at.situacao.replaceAll('_', ' ')}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+
+      {token && <ComparativoVisitaSection token={token} auditoriaId={auditoriaId} />}
+      <PlanoAcaoSection token={token!} auditoria={a} />
+      <AtividadesAuditoriaSection token={token!} auditoria={a} />
     </AppShell>
   )
 }

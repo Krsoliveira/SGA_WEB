@@ -27,7 +27,7 @@ import { NovaAuditoriaDialog } from '../components/NovaAuditoriaDialog'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
 import type { DashboardResumo, StatusAuditoria } from '../types/api'
 import { TAMANHO_PAGINA_AUDITORIAS } from '../utils/auditoriasQuery'
-import { formatarData, formatarInteiro } from '../utils/formatacao'
+import { formatarData, formatarInteiro, formatarNota } from '../utils/formatacao'
 import { metaStatusAuditoria } from '../utils/statusAuditoria'
 
 type FiltroStatus = StatusAuditoria | 'TODOS'
@@ -257,19 +257,20 @@ export function DashboardPage() {
               <TableCell>Categoria</TableCell>
               <TableCell>Responsável</TableCell>
               <TableCell>Início</TableCell>
+              <TableCell align="right">Nota</TableCell>
               <TableCell>Status</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {lista.isFetching && itens.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} align="center">
+                <TableCell colSpan={7} align="center">
                   <CircularProgress size={24} />
                 </TableCell>
               </TableRow>
             ) : itens.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6}>
+                <TableCell colSpan={7}>
                   <Alert severity="info" sx={{ my: 1 }}>
                     Nenhuma auditoria encontrada com os filtros atuais.
                   </Alert>
@@ -296,6 +297,9 @@ export function DashboardPage() {
                   <TableCell>{a.categoria_nome}</TableCell>
                   <TableCell>{a.realizado_por_nome}</TableCell>
                   <TableCell>{formatarData(a.data_inicio)}</TableCell>
+                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {a.nota_final != null ? formatarNota(a.nota_final) : '—'}
+                  </TableCell>
                   <TableCell>
                     <StatusAuditoriaBadge status={a.status} />
                   </TableCell>
