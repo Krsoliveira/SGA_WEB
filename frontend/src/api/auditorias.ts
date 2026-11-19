@@ -45,3 +45,39 @@ export const atualizarAtividade = (
     token,
     body,
   })
+
+export const submeterAuditoria = (token: string, auditoriaId: number) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/submeter`, { method: 'POST', token })
+
+export const aprovarAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: { justificativa_override?: string } = {},
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/aprovar`, {
+    method: 'POST',
+    token,
+    body,
+  })
+
+export const rejeitarAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: { notas_revisao: string },
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/rejeitar`, {
+    method: 'POST',
+    token,
+    body,
+  })
+
+export const concluirAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: { contexto_apresentacao: string },
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/concluir`, {
+    method: 'POST',
+    token,
+    body,
+  })

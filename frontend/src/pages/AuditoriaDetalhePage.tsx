@@ -13,6 +13,7 @@ import { AppShell } from '../components/AppShell'
 import { AtividadesAuditoriaSection } from '../components/auditoria/AtividadesAuditoriaSection'
 import { ComparativoVisitaSection } from '../components/auditoria/ComparativoVisitaSection'
 import { PlanoAcaoSection } from '../components/auditoria/PlanoAcaoSection'
+import { WorkflowAuditoriaSection } from '../components/auditoria/WorkflowAuditoriaSection'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
 import { formatarData, formatarNota } from '../utils/formatacao'
 
@@ -20,7 +21,7 @@ export function AuditoriaDetalhePage() {
   const { id } = useParams()
   const auditoriaId = Number(id)
   const idInvalido = !Number.isFinite(auditoriaId) || auditoriaId <= 0
-  const { token } = useAuth()
+  const { token, usuario } = useAuth()
 
   const detalhe = useQuery({
     queryKey: ['auditoria', auditoriaId],
@@ -108,6 +109,14 @@ export function AuditoriaDetalhePage() {
         )}
       </Paper>
 
+      {token && usuario && (
+        <WorkflowAuditoriaSection
+          token={token}
+          auditoria={a}
+          role={usuario.role}
+          usuarioId={usuario.id}
+        />
+      )}
       {token && <ComparativoVisitaSection token={token} auditoriaId={auditoriaId} />}
       <PlanoAcaoSection token={token!} auditoria={a} />
       <AtividadesAuditoriaSection token={token!} auditoria={a} />
