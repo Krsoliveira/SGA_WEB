@@ -1,5 +1,8 @@
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import Tooltip from '@mui/material/Tooltip'
 import CircularProgress from '@mui/material/CircularProgress'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
@@ -57,8 +60,8 @@ export function CatalogoAtividadesPage() {
         Catálogo de atividades padrão
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Itens ativos aqui são copiados automaticamente ao abrir uma auditoria da unidade com o mesmo tipo
-        de negócio.
+        O identificador UUID permanece estável entre auditorias (comparativo e histórico). Vincule itens
+        às unidades no cadastro de filiais; aqui você mantém o catálogo mestre por tipo de negócio.
       </Typography>
       <Paper sx={{ p: 2, mb: 3 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end' }}>
@@ -92,7 +95,7 @@ export function CatalogoAtividadesPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>UUID</TableCell>
+              <TableCell>Identificador (UUID)</TableCell>
               <TableCell>Título</TableCell>
               <TableCell>Peso</TableCell>
             </TableRow>
@@ -100,7 +103,18 @@ export function CatalogoAtividadesPage() {
           <TableBody>
             {catalogoQuery.data.items.map((c) => (
               <TableRow key={c.id}>
-                <TableCell sx={{ fontFamily: 'monospace', fontSize: 12 }}>{c.uuid}</TableCell>
+                <TableCell sx={{ fontFamily: 'monospace', fontSize: 12 }}>
+                  {c.uuid}
+                  <Tooltip title="Copiar UUID">
+                    <IconButton
+                      size="small"
+                      aria-label={`Copiar UUID de ${c.titulo}`}
+                      onClick={() => void navigator.clipboard.writeText(c.uuid)}
+                    >
+                      <ContentCopyIcon fontSize="inherit" />
+                    </IconButton>
+                  </Tooltip>
+                </TableCell>
                 <TableCell>{c.titulo}</TableCell>
                 <TableCell>{c.peso}</TableCell>
               </TableRow>

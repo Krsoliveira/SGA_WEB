@@ -16,7 +16,13 @@ export const listarFiliaisAtivas = (token: string) => listarFiliais(token, { ati
 
 export const criarFilial = (
   token: string,
-  body: { nome: string; cidade: string; tipo_negocio_id: number; ativa?: boolean },
+  body: {
+    nome: string
+    cidade: string
+    tipo_negocio_id: number
+    catalogo_padrao_ids: number[]
+    ativa?: boolean
+  },
 ) => apiRequest<FilialOutput>('/filiais', { method: 'POST', token, body: { ativa: true, ...body } })
 
 export const listarCategorias = (

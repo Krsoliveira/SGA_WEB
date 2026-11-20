@@ -7,10 +7,15 @@ from app.models.base import utc_now
 from app.models.entities import Auditoria, Usuario
 from app.repositories.auditorias_repo import reservar_proximo_numero
 from app.repositories.cadastros_repo import buscar_categoria_por_id, buscar_filial_por_id
+from app.repositories.filial_catalogo_repo import (
+    adicionar_vinculos_filial_catalogo,
+    listar_catalogo_ativo_por_ids,
+    listar_catalogo_ids_da_filial,
+)
 from app.repositories.trilha_repo import registrar_trilha_auditoria
 from app.repositories.usuarios_repo import buscar_usuario_por_id
 from app.schemas.auditorias import AuditoriaCreateRequest, AuditoriaUpdateRequest
-from app.services.auditorias.abertura_catalogo import montar_atividades_herdadas_do_catalogo
+from app.services.auditorias.abertura_catalogo import montar_atividades_de_catalogo_ids
 from app.services.auditorias.alcance import (
     carregar_auditoria_no_alcance,
     equipe_do_ator,
@@ -52,10 +57,35 @@ def criar_auditoria(
     if not responsavel.ativo:
         raise RegraDeNegocioError("O auditor responsável encontra-se inativo.")
 
+    extras = list(dict.fromkeys(dados.catalogo_somente_auditoria_ids))
+    perpetuar = list(dict.fromkeys(dados.catalogo_perpetuar_unidade_ids))
+    if extras or perpetuar:
+        todos = extras + perpetuar
+        encontrados = listar_catalogo_ativo_por_ids(
+            session,
+            catalogo_ids=todos,
+            tipo_negocio_id=filial.tipo_negocio_id,
+        )
+        if len(encontrados) != len(todos):
+            raise RegraDeNegocioError(
+                "Atividades extras devem estar ativas e pertencer ao tipo de negócio da unidade."
+            )
+    if perpetuar:
+        adicionar_vinculos_filial_catalogo(session, filial_id=filial.id, catalogo_ids=perpetuar)
+
+    pacote_ids = list(
+        dict.fromkeys(listar_catalogo_ids_da_filial(session, filial.id) + extras + perpetuar)
+    )
+    if not pacote_ids:
+        raise RegraDeNegocioError(
+            "A unidade não possui atividades padrão vinculadas. Cadastre o pacote na filial."
+        )
+
     instante = utc_now()
     sequencial = reservar_proximo_numero(session, instante.year)
-    atividades = montar_atividades_herdadas_do_catalogo(
+    atividades = montar_atividades_de_catalogo_ids(
         session,
+        catalogo_ids=pacote_ids,
         tipo_negocio_id=filial.tipo_negocio_id,
     )
 
@@ -64,6 +94,7 @@ def criar_auditoria(
         ano_exercicio=instante.year,
         numero_sequencial=sequencial,
         data_inicio=dados.data_inicio,
+        data_final=dados.data_prevista_termino,
         status=StatusAuditoria.EM_ELABORACAO,
         categoria_id=categoria.id,
         filial_id=filial.id,

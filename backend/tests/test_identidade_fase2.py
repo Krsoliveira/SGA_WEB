@@ -118,10 +118,22 @@ def test_filial_exige_tipo_negocio_ativo(
     )
     tipo_id = resp_tipo.json()["id"]
 
+    cat = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=headers,
+        json={"tipo_negocio_id": tipo_id, "titulo": "Recebimento", "peso": "1.0"},
+    )
+    assert cat.status_code == 201
+
     resp_filial = api_client.post(
         "/api/v1/filiais",
         headers=headers,
-        json={"nome": "CD Logística", "cidade": "Campinas", "tipo_negocio_id": tipo_id},
+        json={
+            "nome": "CD Logística",
+            "cidade": "Campinas",
+            "tipo_negocio_id": tipo_id,
+            "catalogo_padrao_ids": [cat.json()["id"]],
+        },
     )
     assert resp_filial.status_code == 201
     assert resp_filial.json()["tipo_negocio_id"] == tipo_id
@@ -135,7 +147,12 @@ def test_filial_exige_tipo_negocio_ativo(
         api_client.post(
             "/api/v1/filiais",
             headers=headers,
-            json={"nome": "CD Inativo", "cidade": "SP", "tipo_negocio_id": tipo_id},
+            json={
+                "nome": "CD Inativo",
+                "cidade": "SP",
+                "tipo_negocio_id": tipo_id,
+                "catalogo_padrao_ids": [cat.json()["id"]],
+            },
         ).status_code
         == 409
     )
