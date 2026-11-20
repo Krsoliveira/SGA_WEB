@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { criarTipoNegocio, listarTiposNegocio } from '../../api/identidade'
+import { ApiError } from '../../api/client'
 import { AppShell } from '../../components/AppShell'
 import { useAuth } from '../../auth/useAuth'
 
@@ -56,7 +57,9 @@ export function TiposNegocioPage() {
         </Box>
         {criarMutation.isError && (
           <Alert severity="error" sx={{ mt: 2 }}>
-            Não foi possível criar o tipo de negócio.
+            {criarMutation.error instanceof ApiError
+              ? criarMutation.error.message
+              : 'Não foi possível criar o tipo de negócio.'}
           </Alert>
         )}
       </Paper>

@@ -15,6 +15,24 @@ copy .env.example .env
 
 Ajuste senhas e `JWT_SECRET_KEY` (mín. 32 caracteres). No Windows, se a porta 5432 falhar, use `POSTGRES_PORT=5433` no `.env`.
 
+### Terminal do Cursor (sem janelas externas)
+
+O `dev.ps1` padrão abre PowerShell fora do editor. Dentro do Cursor, use **duas abas**:
+
+```powershell
+# Aba 1 — infra (uma vez) + API (fica rodando)
+.\scripts\dev.ps1 -InPlace -SeedAdmin
+
+# Aba 2 — front (fica rodando; pule Docker se a aba 1 já subiu o Postgres)
+.\scripts\dev.ps1 -InPlace -SkipDocker -Servico front
+
+Só rodar seed admin (Postgres já no ar):
+
+```powershell
+.\scripts\dev-up.ps1 -SeedAdmin -SkipDocker
+```
+```
+
 ## URLs
 
 | Serviço | URL |

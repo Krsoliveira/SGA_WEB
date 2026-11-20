@@ -13,9 +13,11 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
+import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import { criarFilial, listarFiliais } from '../../api/cadastros'
 import { ApiError } from '../../api/client'
 import { listarCatalogoAtividades, listarTiposNegocio } from '../../api/identidade'
@@ -131,7 +133,13 @@ export function FiliaisPage() {
             </Typography>
             {catalogoQuery.isLoading && <CircularProgress size={24} />}
             {!catalogoQuery.isLoading && itensCatalogo.length === 0 && (
-              <Alert severity="warning">Não há itens ativos no catálogo para este tipo. Cadastre no catálogo primeiro.</Alert>
+              <Alert severity="warning">
+                Não há atividades ativas para este tipo. Cadastre em{' '}
+                <Link component={RouterLink} to="/admin/catalogo-atividades">
+                  Atividades padrão
+                </Link>{' '}
+                (use o tipo <strong>GERAL</strong> se a unidade for geral).
+              </Alert>
             )}
             <FormGroup>
               {itensCatalogo.map((item) => (
