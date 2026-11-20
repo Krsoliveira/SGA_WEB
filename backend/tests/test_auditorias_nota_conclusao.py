@@ -13,6 +13,7 @@ from tests.helpers import (
     criar_usuario,
     garantir_tipo_negocio_geral,
     headers_de,
+    sincronizar_pacote_catalogo_filial,
 )
 
 
@@ -30,7 +31,6 @@ def test_conclusao_persiste_nota_e_snapshot(
         gerente_id=gerente.id,
     )
     categoria = criar_categoria(db_session, "Caixa")
-    filial = criar_filial(db_session, "Matriz")
     tipo = garantir_tipo_negocio_geral(db_session)
     criar_catalogo_atividade(
         db_session,
@@ -44,6 +44,9 @@ def test_conclusao_persiste_nota_e_snapshot(
         titulo="Item B",
         peso=Decimal("1.0"),
     )
+    filial = criar_filial(db_session, "Matriz")
+    sincronizar_pacote_catalogo_filial(db_session, filial)
+    db_session.commit()
     h_auditor = headers_de(auditor, test_settings)
     h_gerente = headers_de(gerente, test_settings)
     auditoria = abrir_auditoria(api_client, h_auditor, categoria=categoria, filial=filial)

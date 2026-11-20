@@ -79,10 +79,27 @@ class TipoNegocio(Base):
     )
 
 
+class FilialCatalogoPadrao(Base):
+    __tablename__ = "filial_catalogo_padrao"
+
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    catalogo_atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("catalogo_atividades_padrao.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
 class Filial(Base):
     __tablename__ = "filiais"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
     nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     cidade: Mapped[str] = mapped_column(String(100), nullable=False)
     tipo_negocio_id: Mapped[int] = mapped_column(
@@ -167,6 +184,7 @@ class Categoria(Base):
     __tablename__ = "categorias"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
     nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     ativa: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(

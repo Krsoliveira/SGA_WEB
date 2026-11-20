@@ -48,6 +48,7 @@ export interface DashboardResumo {
 
 export interface FilialOutput {
   id: number
+  codigo: number
   nome: string
   cidade: string
   tipo_negocio_id: number
@@ -86,6 +87,7 @@ export interface CatalogoPesoHistoricoOutput {
 
 export interface CategoriaOutput {
   id: number
+  codigo: number
   nome: string
   ativa: boolean
   criado_em: string
@@ -138,6 +140,15 @@ export interface AtividadeUpdateBody {
   recomendacao?: string
 }
 
+export interface AtividadeCreateBody {
+  atividade_desc: string
+  testes_realizados?: string
+  observacao_resumo?: string
+  situacao?: SituacaoAtividade
+  periodo_inicio?: string
+  periodo_fim?: string
+}
+
 export interface AuditoriaResumo {
   id: number
   codigo_relatorio: string
@@ -172,6 +183,9 @@ export interface AuditoriaCreateBody {
   categoria_id: number
   filial_id: number
   data_inicio: string
+  data_prevista_termino?: string
+  catalogo_somente_auditoria_ids?: number[]
+  catalogo_perpetuar_unidade_ids?: number[]
   realizado_por_id?: number
 }
 

@@ -30,7 +30,6 @@ def test_abertura_herda_catalogo_ativo_do_tipo_da_filial_e_numera_por_exercicio(
     admin = criar_usuario(db_session, codigo="ADM-A1", username="adm.a1", role=Role.ADMIN)
     categoria = criar_categoria(db_session, "Caixa")
     criar_categoria(db_session, "Estoque")
-    filial = criar_filial(db_session, "Matriz")
     tipo_geral = garantir_tipo_negocio_geral(db_session)
     catalogo_ativo = criar_catalogo_atividade(
         db_session,
@@ -52,6 +51,7 @@ def test_abertura_herda_catalogo_ativo_do_tipo_da_filial_e_numera_por_exercicio(
         tipo_negocio=tipo_log,
         titulo="Só para outro tipo",
     )
+    filial = criar_filial(db_session, "Matriz")
     criar_pop(
         db_session,
         categoria=categoria,

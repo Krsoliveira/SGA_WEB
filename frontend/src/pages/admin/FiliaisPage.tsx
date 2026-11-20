@@ -1,7 +1,10 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
 import CircularProgress from '@mui/material/CircularProgress'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import FormGroup from '@mui/material/FormGroup'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
@@ -12,10 +15,10 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { criarFilial, listarFiliais } from '../../api/cadastros'
 import { ApiError } from '../../api/client'
-import { listarTiposNegocio } from '../../api/identidade'
+import { listarCatalogoAtividades, listarTiposNegocio } from '../../api/identidade'
 import { useAuth } from '../../auth/useAuth'
 import { AppShell } from '../../components/AppShell'
 
@@ -25,11 +28,18 @@ export function FiliaisPage() {
   const [nome, setNome] = useState('')
   const [cidade, setCidade] = useState('')
   const [tipoId, setTipoId] = useState<number | ''>('')
+  const [catalogoSelecionado, setCatalogoSelecionado] = useState<Set<number>>(new Set())
 
   const tiposQuery = useQuery({
     queryKey: ['tipos-negocio'],
     enabled: Boolean(token),
     queryFn: () => listarTiposNegocio(token!),
+  })
+
+  const catalogoQuery = useQuery({
+    queryKey: ['catalogo-atividades', 'filial-form', tipoId],
+    enabled: Boolean(token) && tipoId !== '',
+    queryFn: () => listarCatalogoAtividades(token!, tipoId as number),
   })
 
   const filiaisQuery = useQuery({
@@ -38,12 +48,23 @@ export function FiliaisPage() {
     queryFn: () => listarFiliais(token!),
   })
 
+  const itensCatalogo = useMemo(() => catalogoQuery.data?.items ?? [], [catalogoQuery.data])
+
+  useEffect(() => {
+    if (tipoId === '' || !catalogoQuery.data) {
+      setCatalogoSelecionado(new Set())
+      return
+    }
+    setCatalogoSelecionado(new Set(catalogoQuery.data.items.filter((c) => c.ativa).map((c) => c.id)))
+  }, [tipoId, catalogoQuery.data])
+
   const criarMutation = useMutation({
     mutationFn: () =>
       criarFilial(token!, {
         nome: nome.trim(),
         cidade: cidade.trim(),
         tipo_negocio_id: Number(tipoId),
+        catalogo_padrao_ids: [...catalogoSelecionado],
       }),
     onSuccess: () => {
       setNome('')
@@ -52,6 +73,15 @@ export function FiliaisPage() {
     },
   })
 
+  const toggleCatalogo = (id: number) => {
+    setCatalogoSelecionado((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   const erro =
     criarMutation.error instanceof ApiError
       ? criarMutation.error.message
@@ -59,13 +89,21 @@ export function FiliaisPage() {
         ? 'Não foi possível criar a filial.'
         : null
 
+  const podeSalvar =
+    nome.trim() &&
+    cidade.trim() &&
+    tipoId !== '' &&
+    catalogoSelecionado.size > 0 &&
+    !criarMutation.isPending
+
   return (
     <AppShell>
       <Typography variant="h5" component="h1" sx={{ mb: 1, fontWeight: 700 }}>
         Unidades (filiais)
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Necessárias para abrir um novo relatório de auditoria.
+        O código da unidade é gerado automaticamente (1, 2, 3…). Selecione o pacote de atividades
+        padrão aplicado a cada nova auditoria nesta filial.
       </Typography>
       <Paper sx={{ p: 2, mb: 3 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end' }}>
@@ -85,16 +123,34 @@ export function FiliaisPage() {
               </MenuItem>
             ))}
           </TextField>
-          <Button
-            variant="contained"
-            disabled={
-              !nome.trim() ||
-              !cidade.trim() ||
-              tipoId === '' ||
-              criarMutation.isPending
-            }
-            onClick={() => criarMutation.mutate()}
-          >
+        </Box>
+        {tipoId !== '' && (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+              Atividades padrão da unidade
+            </Typography>
+            {catalogoQuery.isLoading && <CircularProgress size={24} />}
+            {!catalogoQuery.isLoading && itensCatalogo.length === 0 && (
+              <Alert severity="warning">Não há itens ativos no catálogo para este tipo. Cadastre no catálogo primeiro.</Alert>
+            )}
+            <FormGroup>
+              {itensCatalogo.map((item) => (
+                <FormControlLabel
+                  key={item.id}
+                  control={
+                    <Checkbox
+                      checked={catalogoSelecionado.has(item.id)}
+                      onChange={() => toggleCatalogo(item.id)}
+                    />
+                  }
+                  label={`${item.titulo} (${item.uuid.slice(0, 8)}…)`}
+                />
+              ))}
+            </FormGroup>
+          </Box>
+        )}
+        <Box sx={{ mt: 2 }}>
+          <Button variant="contained" disabled={!podeSalvar} onClick={() => criarMutation.mutate()}>
             {criarMutation.isPending ? 'Salvando…' : 'Incluir filial'}
           </Button>
         </Box>
@@ -110,6 +166,7 @@ export function FiliaisPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
+              <TableCell>Código</TableCell>
               <TableCell>Nome</TableCell>
               <TableCell>Cidade</TableCell>
               <TableCell>Tipo negócio</TableCell>
@@ -119,6 +176,7 @@ export function FiliaisPage() {
           <TableBody>
             {(filiaisQuery.data?.items ?? []).map((f) => (
               <TableRow key={f.id}>
+                <TableCell>{f.codigo}</TableCell>
                 <TableCell>{f.nome}</TableCell>
                 <TableCell>{f.cidade}</TableCell>
                 <TableCell>{f.tipo_negocio_id}</TableCell>

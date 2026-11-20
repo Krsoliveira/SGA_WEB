@@ -88,3 +88,13 @@ def listar_categorias_paginadas(
 
     stmt = stmt.order_by(Categoria.nome.asc(), Categoria.id.asc())
     return paginar_consulta(session, stmt, page=page, size=size)
+
+
+def proximo_codigo_filial(session: Session) -> int:
+    atual = session.scalar(select(func.coalesce(func.max(Filial.codigo), 0)))
+    return int(atual) + 1
+
+
+def proximo_codigo_categoria(session: Session) -> int:
+    atual = session.scalar(select(func.coalesce(func.max(Categoria.codigo), 0)))
+    return int(atual) + 1

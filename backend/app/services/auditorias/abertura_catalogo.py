@@ -49,3 +49,32 @@ def montar_atividades_herdadas_do_catalogo(
         montar_atividade_a_partir_catalogo(origem)
         for origem in listar_catalogo_para_abertura(session, tipo_negocio_id=tipo_negocio_id)
     ]
+
+
+def montar_atividades_de_catalogo_ids(
+    session: Session,
+    *,
+    catalogo_ids: list[int],
+    tipo_negocio_id: int,
+) -> list[AtividadeAuditoria]:
+    from app.repositories.filial_catalogo_repo import listar_catalogo_ativo_por_ids
+
+    itens = listar_catalogo_ativo_por_ids(
+        session,
+        catalogo_ids=catalogo_ids,
+        tipo_negocio_id=tipo_negocio_id,
+    )
+    orden = {cid: pos for pos, cid in enumerate(catalogo_ids)}
+    itens.sort(key=lambda item: orden.get(item.id, item.id))
+    return [
+        montar_atividade_a_partir_catalogo(
+            CatalogoAtividadeAbertura(
+                catalogo_atividade_id=item.id,
+                catalogo_atividade_uuid=item.uuid,
+                titulo=item.titulo,
+                descricao=item.descricao,
+                peso=item.peso,
+            )
+        )
+        for item in itens
+    ]
