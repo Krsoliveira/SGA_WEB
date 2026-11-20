@@ -140,6 +140,11 @@ export interface AtividadeUpdateBody {
   recomendacao?: string
 }
 
+export interface AtividadeCatalogoIncluirBody {
+  catalogo_atividade_id: number
+  perpetuar_na_unidade: boolean
+}
+
 export interface AtividadeCreateBody {
   atividade_desc: string
   testes_realizados?: string

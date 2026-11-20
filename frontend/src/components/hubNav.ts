@@ -14,6 +14,8 @@ export type HubNavItem = {
   papeis?: Role[]
 }
 
+const PAPEIS_GESTOR: Role[] = ['ADMIN', 'MANAGER']
+
 export const HUB_NAV_SECOES: { titulo: string; itens: HubNavItem[] }[] = [
   {
     titulo: 'Operação',
@@ -30,32 +32,32 @@ export const HUB_NAV_SECOES: { titulo: string; itens: HubNavItem[] }[] = [
     titulo: 'Cadastros',
     itens: [
       {
-        rotulo: 'Unidades (filiais)',
-        para: '/admin/filiais',
-        icone: StoreOutlinedIcon,
-        prefixoAtivo: '/admin/filiais',
-        papeis: ['ADMIN'],
-      },
-      {
-        rotulo: 'Categorias',
-        para: '/admin/categorias',
-        icone: TopicOutlinedIcon,
-        prefixoAtivo: '/admin/categorias',
-        papeis: ['ADMIN'],
+        rotulo: 'Atividades padrão',
+        para: '/admin/catalogo-atividades',
+        icone: CategoryOutlinedIcon,
+        prefixoAtivo: '/admin/catalogo-atividades',
+        papeis: PAPEIS_GESTOR,
       },
       {
         rotulo: 'Tipos de negócio',
         para: '/admin/tipos-negocio',
         icone: AccountTreeOutlinedIcon,
         prefixoAtivo: '/admin/tipos-negocio',
-        papeis: ['ADMIN'],
+        papeis: PAPEIS_GESTOR,
       },
       {
-        rotulo: 'Catálogo padrão',
-        para: '/admin/catalogo-atividades',
-        icone: CategoryOutlinedIcon,
-        prefixoAtivo: '/admin/catalogo-atividades',
-        papeis: ['ADMIN'],
+        rotulo: 'Unidades (filiais)',
+        para: '/admin/filiais',
+        icone: StoreOutlinedIcon,
+        prefixoAtivo: '/admin/filiais',
+        papeis: PAPEIS_GESTOR,
+      },
+      {
+        rotulo: 'Categorias',
+        para: '/admin/categorias',
+        icone: TopicOutlinedIcon,
+        prefixoAtivo: '/admin/categorias',
+        papeis: PAPEIS_GESTOR,
       },
     ],
   },

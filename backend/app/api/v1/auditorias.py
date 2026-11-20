@@ -14,6 +14,7 @@ from app.repositories.query_utils import DEFAULT_PAGE_SIZE
 from app.schemas.auditorias import (
     AnexoOutput,
     AprovarAuditoriaRequest,
+    AtividadeCatalogoIncluirRequest,
     AtividadeCreateRequest,
     AtividadeUpdateRequest,
     AuditoriaCreateRequest,
@@ -30,6 +31,7 @@ from app.schemas.auditorias import (
     montar_resumo,
 )
 from app.schemas.common import PaginaResponse
+from app.schemas.identidade import CatalogoAtividadePadraoOutput
 from app.services import anexos_service, auditorias_service, pdf_service
 
 router = APIRouter(tags=["Auditorias"])
@@ -216,6 +218,38 @@ def post_concluir_auditoria(
     session: DbSessionDep,
 ) -> AuditoriaDetalheOutput:
     auditoria = auditorias_service.concluir_auditoria(
+        session, ator=usuario_atual, auditoria_id=auditoria_id, dados=dados
+    )
+    return montar_detalhe(auditoria)
+
+
+@router.get(
+    "/auditorias/{auditoria_id}/catalogo-nao-vinculado",
+    response_model=list[CatalogoAtividadePadraoOutput],
+)
+def get_catalogo_nao_vinculado(
+    auditoria_id: AuditoriaId,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> list[CatalogoAtividadePadraoOutput]:
+    itens = auditorias_service.listar_catalogo_nao_vinculado_a_filial(
+        session, ator=usuario_atual, auditoria_id=auditoria_id
+    )
+    return [CatalogoAtividadePadraoOutput.model_validate(item) for item in itens]
+
+
+@router.post(
+    "/auditorias/{auditoria_id}/atividades/catalogo",
+    response_model=AuditoriaDetalheOutput,
+    status_code=status.HTTP_201_CREATED,
+)
+def post_atividade_catalogo(
+    auditoria_id: AuditoriaId,
+    dados: AtividadeCatalogoIncluirRequest,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AuditoriaDetalheOutput:
+    auditoria = auditorias_service.incluir_atividade_do_catalogo(
         session, ator=usuario_atual, auditoria_id=auditoria_id, dados=dados
     )
     return montar_detalhe(auditoria)

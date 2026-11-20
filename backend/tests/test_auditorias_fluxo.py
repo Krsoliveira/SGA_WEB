@@ -388,3 +388,50 @@ def test_segregacao_gerente_nao_aprova_proprio_e_admin_exige_justificativa(
     )
     assert forcada.status_code == 200
     assert forcada.json()["status"] == "CONCLUIDO"
+
+
+def test_incluir_atividade_catalogo_nao_vinculada_no_detalhe(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    auditor = criar_usuario(db_session, codigo="AUD-CAT", username="aud.cat", role=Role.AUDITOR)
+    categoria = criar_categoria(db_session, "Operação")
+    tipo = garantir_tipo_negocio_geral(db_session)
+    vinculada = criar_catalogo_atividade(db_session, tipo_negocio=tipo, titulo="No pacote")
+    extra = criar_catalogo_atividade(db_session, tipo_negocio=tipo, titulo="Fora do pacote")
+    filial = criar_filial(db_session, "Loja Teste")
+    from app.repositories.filial_catalogo_repo import substituir_vinculos_filial_catalogo
+
+    substituir_vinculos_filial_catalogo(
+        db_session, filial_id=filial.id, catalogo_ids=[vinculada.id]
+    )
+    db_session.commit()
+
+    h = headers_de(auditor, test_settings)
+    auditoria = abrir_auditoria(api_client, h, categoria=categoria, filial=filial)
+    base = f"/api/v1/auditorias/{auditoria['id']}"
+
+    disponiveis = api_client.get(f"{base}/catalogo-nao-vinculado", headers=h)
+    assert disponiveis.status_code == 200
+    ids = [item["id"] for item in disponiveis.json()]
+    assert extra.id in ids
+    assert vinculada.id not in ids
+
+    somente = api_client.post(
+        f"{base}/atividades/catalogo",
+        headers=h,
+        json={"catalogo_atividade_id": extra.id, "perpetuar_na_unidade": False},
+    )
+    assert somente.status_code == 201
+    corpo = somente.json()
+    atividades = corpo["atividades"]
+    assert isinstance(atividades, list)
+    assert any(a["catalogo_atividade_id"] == extra.id for a in atividades)
+
+    segundo = api_client.post(
+        f"{base}/atividades/catalogo",
+        headers=h,
+        json={"catalogo_atividade_id": extra.id, "perpetuar_na_unidade": False},
+    )
+    assert segundo.status_code == 422

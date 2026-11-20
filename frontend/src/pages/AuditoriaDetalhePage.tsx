@@ -11,6 +11,7 @@ import { obterAuditoria } from '../api/auditorias'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
 import { AtividadesAuditoriaSection } from '../components/auditoria/AtividadesAuditoriaSection'
+import { IncluirAtividadesCatalogoSection } from '../components/auditoria/IncluirAtividadesCatalogoSection'
 import { NovaAtividadeForm } from '../components/auditoria/NovaAtividadeForm'
 import { ComparativoVisitaSection } from '../components/auditoria/ComparativoVisitaSection'
 import { PlanoAcaoSection } from '../components/auditoria/PlanoAcaoSection'
@@ -119,8 +120,13 @@ export function AuditoriaDetalhePage() {
         />
       )}
       {token && <ComparativoVisitaSection token={token} auditoriaId={auditoriaId} />}
+      {a.status === 'EM_ELABORACAO' && token && (
+        <IncluirAtividadesCatalogoSection token={token} auditoriaId={a.id} />
+      )}
       <AtividadesAuditoriaSection token={token!} auditoria={a} />
-      {a.status === 'EM_ELABORACAO' && token && <NovaAtividadeForm token={token} auditoriaId={a.id} />}
+      {a.status === 'EM_ELABORACAO' && token && (
+        <NovaAtividadeForm token={token} auditoriaId={a.id} />
+      )}
       <PlanoAcaoSection token={token!} auditoria={a} />
     </AppShell>
   )
