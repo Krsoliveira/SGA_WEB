@@ -1,0 +1,42 @@
+import { apiRequest } from './client'
+import type { CategoriaOutput, FilialOutput, PaginaResponse } from '../types/api'
+
+export const listarFiliais = (
+  token: string,
+  params: { page?: number; size?: number; ativa?: boolean | null } = {},
+) => {
+  const q = new URLSearchParams({ page: String(params.page ?? 1), size: String(params.size ?? 100) })
+  if (params.ativa !== undefined && params.ativa !== null) {
+    q.set('ativa', String(params.ativa))
+  }
+  return apiRequest<PaginaResponse<FilialOutput>>(`/filiais?${q}`, { token })
+}
+
+export const listarFiliaisAtivas = (token: string) => listarFiliais(token, { ativa: true })
+
+export const criarFilial = (
+  token: string,
+  body: {
+    nome: string
+    cidade: string
+    tipo_negocio_id: number
+    catalogo_padrao_ids: number[]
+    ativa?: boolean
+  },
+) => apiRequest<FilialOutput>('/filiais', { method: 'POST', token, body: { ativa: true, ...body } })
+
+export const listarCategorias = (
+  token: string,
+  params: { page?: number; size?: number; ativa?: boolean | null } = {},
+) => {
+  const q = new URLSearchParams({ page: String(params.page ?? 1), size: String(params.size ?? 100) })
+  if (params.ativa !== undefined && params.ativa !== null) {
+    q.set('ativa', String(params.ativa))
+  }
+  return apiRequest<PaginaResponse<CategoriaOutput>>(`/categorias?${q}`, { token })
+}
+
+export const listarCategoriasAtivas = (token: string) => listarCategorias(token, { ativa: true })
+
+export const criarCategoria = (token: string, body: { nome: string; ativa?: boolean }) =>
+  apiRequest<CategoriaOutput>('/categorias', { method: 'POST', token, body: { ativa: true, ...body } })

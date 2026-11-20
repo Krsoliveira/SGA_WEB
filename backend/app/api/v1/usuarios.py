@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
 
+from app.api.authorization import AdminUserDep
 from app.api.deps import CurrentUserDep, DbSessionDep
 from app.domain.enums import Role
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE
@@ -53,7 +54,7 @@ def get_usuario(
 @router.post("", response_model=UsuarioOutput, status_code=status.HTTP_201_CREATED)
 def post_usuario(
     dados: UsuarioCreateRequest,
-    usuario_atual: CurrentUserDep,
+    usuario_atual: AdminUserDep,
     session: DbSessionDep,
 ) -> UsuarioOutput:
     criado = criar_usuario(session, ator=usuario_atual, dados=dados)
@@ -64,7 +65,7 @@ def post_usuario(
 def patch_usuario(
     usuario_id: Annotated[int, Path(gt=0)],
     dados: UsuarioAdminUpdateRequest,
-    usuario_atual: CurrentUserDep,
+    usuario_atual: AdminUserDep,
     session: DbSessionDep,
 ) -> UsuarioOutput:
     atualizado = atualizar_usuario_admin(

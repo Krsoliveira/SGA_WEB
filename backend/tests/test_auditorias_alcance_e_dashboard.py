@@ -4,14 +4,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.domain.enums import Role, StatusPOP
+from app.domain.enums import Role
 from tests.helpers import (
     abrir_auditoria,
     avaliar_e_submeter,
+    criar_catalogo_atividade,
     criar_categoria,
     criar_filial,
-    criar_pop,
     criar_usuario,
+    garantir_tipo_negocio_geral,
     headers_de,
 )
 
@@ -32,13 +33,12 @@ def test_alcance_por_objeto_listagem_e_kpis_do_dashboard_batem_com_a_lista(
     auditor_b = criar_usuario(db_session, codigo="AUD-E2", username="aud.e2", role=Role.AUDITOR)
     categoria = criar_categoria(db_session, "Caixa")
     filial = criar_filial(db_session, "Matriz")
-    criar_pop(
+    tipo_geral = garantir_tipo_negocio_geral(db_session)
+    criar_catalogo_atividade(
         db_session,
-        categoria=categoria,
-        autor=admin,
-        titulo="POP base",
-        status=StatusPOP.PUBLICADO,
-        passos=["Passo único"],
+        tipo_negocio=tipo_geral,
+        titulo="Atividade base",
+        descricao="Passo único",
     )
     h_a = headers_de(auditor_a, test_settings)
     h_b = headers_de(auditor_b, test_settings)

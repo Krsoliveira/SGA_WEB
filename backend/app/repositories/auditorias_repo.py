@@ -56,6 +56,30 @@ def _clausula_alcance(
     return Auditoria.realizado_por_id == usuario_id
 
 
+def buscar_ultima_auditoria_concluida_da_filial(
+    session: Session,
+    *,
+    filial_id: int,
+    excluir_auditoria_id: int | None = None,
+) -> Auditoria | None:
+    """Último relatório concluído da unidade, para comparativo §5.1."""
+    stmt = (
+        select(Auditoria)
+        .options(selectinload(Auditoria.atividades))
+        .where(
+            Auditoria.filial_id == filial_id,
+            Auditoria.status == StatusAuditoria.CONCLUIDO,
+        )
+    )
+    if excluir_auditoria_id is not None:
+        stmt = stmt.where(Auditoria.id != excluir_auditoria_id)
+    stmt = stmt.order_by(
+        Auditoria.concluido_em.desc().nulls_last(),
+        Auditoria.id.desc(),
+    ).limit(1)
+    return session.scalar(stmt)
+
+
 def buscar_auditoria_completa(session: Session, auditoria_id: int) -> Auditoria | None:
     stmt = (
         select(Auditoria)

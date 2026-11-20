@@ -20,8 +20,11 @@ from app.schemas.auditorias import (
     AuditoriaDetalheOutput,
     AuditoriaResumoOutput,
     AuditoriaUpdateRequest,
+    ComparativoVisitaOutput,
     ConcluirAuditoriaRequest,
     DashboardResumoOutput,
+    ItemComparativoVisitaOutput,
+    PlanoAcaoUpdateRequest,
     RejeitarAuditoriaRequest,
     montar_detalhe,
     montar_resumo,
@@ -98,6 +101,55 @@ def get_auditoria(
 ) -> AuditoriaDetalheOutput:
     auditoria = auditorias_service.obter_auditoria(
         session, ator=usuario_atual, auditoria_id=auditoria_id
+    )
+    return montar_detalhe(auditoria)
+
+
+@router.get(
+    "/auditorias/{auditoria_id}/comparativo-visita",
+    response_model=ComparativoVisitaOutput,
+)
+def get_comparativo_visita(
+    auditoria_id: AuditoriaId,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> ComparativoVisitaOutput:
+    auditoria, anterior, itens = auditorias_service.obter_comparativo_visita(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+    )
+    return ComparativoVisitaOutput(
+        auditoria_id=auditoria.id,
+        filial_id=auditoria.filial_id,
+        auditoria_anterior_id=anterior.id if anterior is not None else None,
+        auditoria_anterior_codigo=anterior.codigo_relatorio if anterior is not None else None,
+        itens=[
+            ItemComparativoVisitaOutput(
+                catalogo_uuid=item.catalogo_uuid,
+                tipo=item.tipo,
+                reincidencia=item.reincidencia,
+                situacao_anterior=item.situacao_anterior,
+                situacao_atual=item.situacao_atual,
+                nao_realizada_nesta_visita=item.nao_realizada_nesta_visita,
+            )
+            for item in itens
+        ],
+    )
+
+
+@router.put("/auditorias/{auditoria_id}/plano-acao", response_model=AuditoriaDetalheOutput)
+def put_plano_acao(
+    auditoria_id: AuditoriaId,
+    dados: PlanoAcaoUpdateRequest,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AuditoriaDetalheOutput:
+    auditoria = auditorias_service.atualizar_plano_acao(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        dados=dados,
     )
     return montar_detalhe(auditoria)
 

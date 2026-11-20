@@ -1,8 +1,12 @@
 from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.domain.enums import SituacaoAtividade, StatusAuditoria
+from app.domain.metricas.plano_acao import exige_plano_acao
 from app.models.entities import Auditoria
 from app.schemas.common import OrmOutputSchema, StrictInputSchema
 
@@ -18,7 +22,16 @@ class AuditoriaCreateRequest(StrictInputSchema):
     categoria_id: int = Field(..., gt=0)
     filial_id: int = Field(..., gt=0)
     data_inicio: date
+    data_prevista_termino: date | None = None
+    catalogo_somente_auditoria_ids: list[int] = Field(default_factory=list)
+    catalogo_perpetuar_unidade_ids: list[int] = Field(default_factory=list)
     realizado_por_id: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def validar_datas_abertura(self) -> "AuditoriaCreateRequest":
+        if self.data_prevista_termino is not None and self.data_prevista_termino < self.data_inicio:
+            raise ValueError("A data prevista de término não pode ser anterior ao início.")
+        return self
 
 
 class AuditoriaUpdateRequest(StrictInputSchema):
@@ -32,6 +45,19 @@ class AprovarAuditoriaRequest(StrictInputSchema):
 
 class RejeitarAuditoriaRequest(StrictInputSchema):
     notas_revisao: str = Field(..., min_length=1, max_length=MAX_TEXTO_LONGO)
+
+
+class PlanoAcaoUpdateRequest(StrictInputSchema):
+    descricao_acoes: str = Field(..., min_length=1, max_length=MAX_TEXTO_LONGO)
+    prazo_alvo: date
+    responsavel: str = Field(..., min_length=1, max_length=200)
+
+
+class PlanoAcaoOutput(BaseModel):
+    exigido: bool
+    descricao_acoes: str | None = None
+    prazo_alvo: date | None = None
+    responsavel: str | None = None
 
 
 class ConcluirAuditoriaRequest(StrictInputSchema):
@@ -65,6 +91,7 @@ class AtividadeUpdateRequest(StrictInputSchema):
     nao_conformidade: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
     recomendacao: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
     situacao: SituacaoAtividade | None = None
+    nao_realizada_nesta_visita: bool | None = None
     periodo_inicio: date | None = None
     periodo_fim: date | None = None
     extensao_exames: str | None = Field(default=None, max_length=200)
@@ -76,10 +103,31 @@ class AtividadeUpdateRequest(StrictInputSchema):
         return valor
 
 
+class ItemComparativoVisitaOutput(BaseModel):
+    catalogo_uuid: UUID
+    tipo: str
+    reincidencia: bool
+    situacao_anterior: SituacaoAtividade | None = None
+    situacao_atual: SituacaoAtividade | None = None
+    nao_realizada_nesta_visita: bool
+
+
+class ComparativoVisitaOutput(BaseModel):
+    auditoria_id: int
+    filial_id: int
+    auditoria_anterior_id: int | None = None
+    auditoria_anterior_codigo: str | None = None
+    itens: list[ItemComparativoVisitaOutput]
+
+
 class AtividadeOutput(OrmOutputSchema):
     id: int
     auditoria_id: int
     pop_origem_id: int | None
+    catalogo_atividade_id: int | None
+    catalogo_atividade_uuid: UUID | None
+    peso_catalogo: Decimal | None
+    nao_realizada_nesta_visita: bool
     realizado_por_id: int | None
     atividade_desc: str
     testes_realizados: str | None
@@ -123,11 +171,14 @@ class AuditoriaResumoOutput(BaseModel):
     criado_em: datetime
     atualizado_em: datetime
     concluido_em: datetime | None
+    nota_final: Decimal | None = None
 
 
 class AuditoriaDetalheOutput(AuditoriaResumoOutput):
     notas_revisao: str | None
     contexto_apresentacao: str | None
+    nota_calculo_detalhe: dict[str, Any] | None = None
+    plano_acao: PlanoAcaoOutput
     atividades: list[AtividadeOutput]
     anexos: list[AnexoOutput]
 
@@ -159,6 +210,17 @@ def montar_resumo(auditoria: Auditoria) -> AuditoriaResumoOutput:
         criado_em=auditoria.criado_em,
         atualizado_em=auditoria.atualizado_em,
         concluido_em=auditoria.concluido_em,
+        nota_final=auditoria.nota_final,
+    )
+
+
+def montar_plano_acao(auditoria: Auditoria) -> PlanoAcaoOutput:
+    situacoes = [atividade.situacao for atividade in auditoria.atividades]
+    return PlanoAcaoOutput(
+        exigido=exige_plano_acao(situacoes),
+        descricao_acoes=auditoria.plano_descricao_acoes,
+        prazo_alvo=auditoria.plano_prazo_alvo,
+        responsavel=auditoria.plano_responsavel,
     )
 
 
@@ -168,6 +230,8 @@ def montar_detalhe(auditoria: Auditoria) -> AuditoriaDetalheOutput:
         **resumo.model_dump(),
         notas_revisao=auditoria.notas_revisao,
         contexto_apresentacao=auditoria.contexto_apresentacao,
+        nota_calculo_detalhe=auditoria.nota_calculo_detalhe,
+        plano_acao=montar_plano_acao(auditoria),
         atividades=[AtividadeOutput.model_validate(a) for a in auditoria.atividades],
         anexos=[AnexoOutput.model_validate(a) for a in auditoria.anexos],
     )

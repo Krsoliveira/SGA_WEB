@@ -568,12 +568,35 @@ def test_filiais_e_categorias_autorizacao_paginacao_e_busca_literal_segura(
     headers_gerente = _headers_auth(gerente, test_settings)
     headers_auditor = _headers_auth(auditor, test_settings)
 
+    lista_tipos = api_client.get("/api/v1/tipos-negocio", headers=headers_gerente)
+    assert lista_tipos.status_code == 200
+    tipo_negocio_id = lista_tipos.json()["items"][0]["id"]
+    catalogo_resp = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=headers_gerente,
+        json={
+            "tipo_negocio_id": tipo_negocio_id,
+            "titulo": "Atividade base cadastro",
+            "peso": "1.0",
+        },
+    )
+    assert catalogo_resp.status_code == 201
+    catalogo_id = catalogo_resp.json()["id"]
+    payload_filial_base = {
+        "tipo_negocio_id": tipo_negocio_id,
+        "catalogo_padrao_ids": [catalogo_id],
+    }
+
     # 1. AUDITOR com payload válido recebe 403 ao tentar criar/editar filial ou categoria
     assert (
         api_client.post(
             "/api/v1/filiais",
             headers=headers_auditor,
-            json={"nome": "Filial Proibida", "cidade": "Curitiba"},
+            json={
+                "nome": "Filial Proibida",
+                "cidade": "Curitiba",
+                **payload_filial_base,
+            },
         ).status_code
         == 403
     )
@@ -590,7 +613,11 @@ def test_filiais_e_categorias_autorizacao_paginacao_e_busca_literal_segura(
     f1 = api_client.post(
         "/api/v1/filiais",
         headers=headers_gerente,
-        json={"nome": "Filial 100% Operacional", "cidade": "São José"},
+        json={
+            "nome": "Filial 100% Operacional",
+            "cidade": "São José",
+            **payload_filial_base,
+        },
     )
     assert f1.status_code == 201
     filial_id = f1.json()["id"]
@@ -598,7 +625,11 @@ def test_filiais_e_categorias_autorizacao_paginacao_e_busca_literal_segura(
     f2 = api_client.post(
         "/api/v1/filiais",
         headers=headers_gerente,
-        json={"nome": "Unidade ' OR 1=1 -- <script>alert(1)</script>", "cidade": "Polo_Sul"},
+        json={
+            "nome": "Unidade ' OR 1=1 -- <script>alert(1)</script>",
+            "cidade": "Polo_Sul",
+            **payload_filial_base,
+        },
     )
     assert f2.status_code == 201
     assert f2.json()["nome"] == "Unidade ' OR 1=1 -- <script>alert(1)</script>"
@@ -608,7 +639,11 @@ def test_filiais_e_categorias_autorizacao_paginacao_e_busca_literal_segura(
         api_client.post(
             "/api/v1/filiais",
             headers=headers_gerente,
-            json={"nome": "filial 100% operacional", "cidade": "Outra"},
+            json={
+                "nome": "filial 100% operacional",
+                "cidade": "Outra",
+                **payload_filial_base,
+            },
         ).status_code
         == 409
     )
