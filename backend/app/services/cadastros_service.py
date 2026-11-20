@@ -49,10 +49,8 @@ def _validar_catalogo_padrao_ids(
     )
     if len(encontrados) != len(unicos):
         raise RegraDeNegocioError(
-            
-                "Todas as atividades padrão devem estar ativas e pertencer "
-                "ao tipo de negócio da unidade."
-            
+            "Todas as atividades padrão devem estar ativas e pertencer "
+            "ao tipo de negócio da unidade."
         )
 
 
