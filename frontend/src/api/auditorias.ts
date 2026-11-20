@@ -1,15 +1,91 @@
 import { apiRequest } from './client'
-import type { AuditoriaResumo, DashboardResumo, PaginaResponse, StatusAuditoria } from '../types/api'
+import type {
+  AtividadeCreateBody,
+  AtividadeUpdateBody,
+  AuditoriaCreateBody,
+  AuditoriaDetalhe,
+  AuditoriaResumo,
+  ComparativoVisitaOutput,
+  DashboardResumo,
+  PaginaResponse,
+  PlanoAcaoUpdateBody,
+} from '../types/api'
+import { type FiltrosListaAuditorias, montarQueryListaAuditorias } from '../utils/auditoriasQuery'
 
 export const fetchDashboardResumo = (token: string) =>
   apiRequest<DashboardResumo>('/dashboard/resumo', { token })
 
-export const listarAuditorias = (
-  token: string,
-  page: number,
-  status?: StatusAuditoria | null,
-) => {
-  const q = new URLSearchParams({ page: String(page), size: '20' })
-  if (status) q.set('status', status)
+export const listarAuditorias = (token: string, filtros: FiltrosListaAuditorias) => {
+  const q = montarQueryListaAuditorias(filtros)
   return apiRequest<PaginaResponse<AuditoriaResumo>>(`/auditorias?${q}`, { token })
 }
+
+export const obterAuditoria = (token: string, auditoriaId: number) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}`, { token })
+
+export const criarAuditoria = (token: string, body: AuditoriaCreateBody) =>
+  apiRequest<AuditoriaDetalhe>('/auditorias', { method: 'POST', token, body })
+
+export const obterComparativoVisita = (token: string, auditoriaId: number) =>
+  apiRequest<ComparativoVisitaOutput>(`/auditorias/${auditoriaId}/comparativo-visita`, { token })
+
+export const atualizarPlanoAcao = (
+  token: string,
+  auditoriaId: number,
+  body: PlanoAcaoUpdateBody,
+) => apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/plano-acao`, { method: 'PUT', token, body })
+
+export const criarAtividade = (token: string, auditoriaId: number, body: AtividadeCreateBody) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/atividades`, {
+    method: 'POST',
+    token,
+    body,
+  })
+
+export const atualizarAtividade = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+  body: AtividadeUpdateBody,
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/atividades/${atividadeId}`, {
+    method: 'PATCH',
+    token,
+    body,
+  })
+
+export const submeterAuditoria = (token: string, auditoriaId: number) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/submeter`, { method: 'POST', token })
+
+export const aprovarAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: { justificativa_override?: string } = {},
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/aprovar`, {
+    method: 'POST',
+    token,
+    body,
+  })
+
+export const rejeitarAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: { notas_revisao: string },
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/rejeitar`, {
+    method: 'POST',
+    token,
+    body,
+  })
+
+export const concluirAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: { contexto_apresentacao: string },
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/concluir`, {
+    method: 'POST',
+    token,
+    body,
+  })

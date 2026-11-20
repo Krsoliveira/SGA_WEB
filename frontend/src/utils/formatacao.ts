@@ -4,3 +4,8 @@ export const formatarData = (iso: string) =>
     new Date(iso),
   )
 export const formatarInteiro = (n: number) => new Intl.NumberFormat(loc).format(n)
+
+export const formatarNota = (valor: string | number) =>
+  new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    typeof valor === 'string' ? Number(valor) : valor,
+  )

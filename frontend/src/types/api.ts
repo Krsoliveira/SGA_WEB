@@ -6,6 +6,14 @@ export type StatusAuditoria =
   | 'APROVADO'
   | 'CONCLUIDO'
 
+export type SituacaoAtividade =
+  | 'PENDENTE'
+  | 'SEM_IRREGULARIDADES'
+  | 'SEM_IRREGULARIDADES_COM_RESSALVA'
+  | 'IRREGULARIDADE_LEVE'
+  | 'IRREGULARIDADE_GRAVE'
+  | 'FRAUDE'
+
 export interface UsuarioOutput {
   id: number
   codigo: string
@@ -38,14 +46,147 @@ export interface DashboardResumo {
   concluido: number
 }
 
+export interface FilialOutput {
+  id: number
+  codigo: number
+  nome: string
+  cidade: string
+  tipo_negocio_id: number
+  ativa: boolean
+  criado_em: string
+}
+
+export interface TipoNegocioOutput {
+  id: number
+  codigo: string
+  nome: string
+  ativa: boolean
+  criado_em: string
+}
+
+export interface CatalogoAtividadePadraoOutput {
+  id: number
+  uuid: string
+  tipo_negocio_id: number
+  titulo: string
+  descricao: string | null
+  peso: string
+  ativa: boolean
+  criado_em: string
+  atualizado_em: string
+}
+
+export interface CatalogoPesoHistoricoOutput {
+  id: number
+  catalogo_atividade_id: number
+  peso_anterior: string
+  peso_novo: string
+  alterado_por_id: number
+  alterado_em: string
+}
+
+export interface CategoriaOutput {
+  id: number
+  codigo: number
+  nome: string
+  ativa: boolean
+  criado_em: string
+}
+
+export interface PlanoAcaoOutput {
+  exigido: boolean
+  descricao_acoes: string | null
+  prazo_alvo: string | null
+  responsavel: string | null
+}
+
+export interface AtividadeAuditoria {
+  id: number
+  atividade_desc: string
+  situacao: SituacaoAtividade
+  catalogo_atividade_uuid: string | null
+  nao_realizada_nesta_visita: boolean
+  nao_conformidade: string | null
+  recomendacao: string | null
+}
+
+export interface ItemComparativoVisita {
+  catalogo_uuid: string
+  tipo: string
+  reincidencia: boolean
+  situacao_anterior: SituacaoAtividade | null
+  situacao_atual: SituacaoAtividade | null
+  nao_realizada_nesta_visita: boolean
+}
+
+export interface ComparativoVisitaOutput {
+  auditoria_id: number
+  filial_id: number
+  auditoria_anterior_id: number | null
+  auditoria_anterior_codigo: string | null
+  itens: ItemComparativoVisita[]
+}
+
+export interface PlanoAcaoUpdateBody {
+  descricao_acoes: string
+  prazo_alvo: string
+  responsavel: string
+}
+
+export interface AtividadeUpdateBody {
+  situacao?: SituacaoAtividade
+  nao_realizada_nesta_visita?: boolean
+  nao_conformidade?: string
+  recomendacao?: string
+}
+
+export interface AtividadeCreateBody {
+  atividade_desc: string
+  testes_realizados?: string
+  observacao_resumo?: string
+  situacao?: SituacaoAtividade
+  periodo_inicio?: string
+  periodo_fim?: string
+}
+
 export interface AuditoriaResumo {
   id: number
   codigo_relatorio: string
   status: StatusAuditoria
+  categoria_id: number
   categoria_nome: string
+  filial_id: number
   filial_nome: string
+  realizado_por_id: number
   realizado_por_nome: string
   data_inicio: string
+  data_final: string | null
+  criado_em: string
+  nota_final: string | null
+}
+
+export interface AuditoriaDetalhe extends AuditoriaResumo {
+  ano_exercicio: number
+  numero_sequencial: number
+  aprovado_por_id: number | null
+  notas_revisao: string | null
+  contexto_apresentacao: string | null
+  nota_calculo_detalhe: Record<string, unknown> | null
+  plano_acao: PlanoAcaoOutput
+  atualizado_em: string
+  concluido_em: string | null
+  atividades: AtividadeAuditoria[]
+  anexos: { id: number; nome_original: string }[]
+}
+
+export interface AuditoriaCreateBody {
+  categoria_id: number
+  filial_id: number
+  data_inicio: string
+  data_prevista_termino?: string
+  catalogo_somente_auditoria_ids?: number[]
+  catalogo_perpetuar_unidade_ids?: number[]
+  realizado_por_id?: number
 }
 
 export interface PaginaResponse<T> {

@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
 
+from app.api.authorization import GestorOrganizacionalDep
 from app.api.deps import CurrentUserDep, DbSessionDep
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE
 from app.schemas.cadastros import (
@@ -48,7 +49,7 @@ def get_filiais(
 @router.post("/filiais", response_model=FilialOutput, status_code=status.HTTP_201_CREATED)
 def post_filial(
     dados: FilialCreateRequest,
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> FilialOutput:
     filial = criar_filial(session, ator=usuario_atual, dados=dados)
@@ -59,7 +60,7 @@ def post_filial(
 def patch_filial(
     filial_id: Annotated[int, Path(gt=0)],
     dados: FilialUpdateRequest,
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> FilialOutput:
     filial = atualizar_filial(
@@ -94,7 +95,7 @@ def get_categorias(
 @router.post("/categorias", response_model=CategoriaOutput, status_code=status.HTTP_201_CREATED)
 def post_categoria(
     dados: CategoriaCreateRequest,
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> CategoriaOutput:
     categoria = criar_categoria(session, ator=usuario_atual, dados=dados)
@@ -105,7 +106,7 @@ def post_categoria(
 def patch_categoria(
     categoria_id: Annotated[int, Path(gt=0)],
     dados: CategoriaUpdateRequest,
-    usuario_atual: CurrentUserDep,
+    usuario_atual: GestorOrganizacionalDep,
     session: DbSessionDep,
 ) -> CategoriaOutput:
     categoria = atualizar_categoria(

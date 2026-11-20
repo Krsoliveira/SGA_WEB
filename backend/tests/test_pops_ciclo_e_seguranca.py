@@ -12,11 +12,12 @@ from app.models.entities import (
     AtividadeAuditoria,
     Auditoria,
     Categoria,
-    Filial,
     TrilhaAuditoria,
     Usuario,
 )
+from app.repositories.cadastros_repo import proximo_codigo_categoria
 from app.repositories.pops_repo import listar_pops_publicados_por_categoria
+from tests.helpers import criar_filial
 
 
 def _criar_usuario(
@@ -41,7 +42,7 @@ def _criar_usuario(
 
 
 def _criar_categoria(session: Session, nome: str, *, ativa: bool = True) -> Categoria:
-    cat = Categoria(nome=nome, ativa=ativa)
+    cat = Categoria(codigo=proximo_codigo_categoria(session), nome=nome, ativa=ativa)
     session.add(cat)
     session.commit()
     session.refresh(cat)
@@ -269,10 +270,7 @@ def test_exclusao_fisica_permitida_apenas_em_rascunho_sem_auditorias_vinculadas(
         db_session, codigo="GER-POP3", username="gerente.pop3", role=Role.MANAGER
     )
     cat = _criar_categoria(db_session, "Logística Reversa")
-    filial = Filial(nome="CD Norte", cidade="Joinville", ativa=True)
-    db_session.add(filial)
-    db_session.commit()
-    db_session.refresh(filial)
+    filial = criar_filial(db_session, "CD Norte")
 
     h_gerente = _headers(gerente, test_settings)
 

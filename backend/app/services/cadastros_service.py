@@ -1,6 +1,11 @@
 from sqlalchemy.orm import Session
 
-from app.core.errors import AcessoNegadoError, ConflitoDeEstadoError, RecursoNaoEncontradoError
+from app.core.errors import (
+    AcessoNegadoError,
+    ConflitoDeEstadoError,
+    RecursoNaoEncontradoError,
+    RegraDeNegocioError,
+)
 from app.domain.enums import Role
 from app.models.entities import Categoria, Filial, Usuario
 from app.repositories.cadastros_repo import (
@@ -10,7 +15,14 @@ from app.repositories.cadastros_repo import (
     existe_filial_com_nome,
     listar_categorias_paginadas,
     listar_filiais_paginadas,
+    proximo_codigo_categoria,
+    proximo_codigo_filial,
 )
+from app.repositories.filial_catalogo_repo import (
+    listar_catalogo_ativo_por_ids,
+    substituir_vinculos_filial_catalogo,
+)
+from app.repositories.identidade_repo import buscar_tipo_negocio_por_id
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE, PaginaResultado
 from app.repositories.trilha_repo import registrar_trilha_auditoria
 from app.schemas.cadastros import (
@@ -19,6 +31,27 @@ from app.schemas.cadastros import (
     FilialCreateRequest,
     FilialUpdateRequest,
 )
+
+
+def _validar_catalogo_padrao_ids(
+    session: Session,
+    *,
+    tipo_negocio_id: int,
+    catalogo_ids: list[int],
+) -> None:
+    unicos = list(dict.fromkeys(catalogo_ids))
+    if len(unicos) != len(catalogo_ids):
+        raise RegraDeNegocioError("Lista de atividades padrão contém IDs duplicados.")
+    encontrados = listar_catalogo_ativo_por_ids(
+        session,
+        catalogo_ids=unicos,
+        tipo_negocio_id=tipo_negocio_id,
+    )
+    if len(encontrados) != len(unicos):
+        raise RegraDeNegocioError(
+            "Todas as atividades padrão devem estar ativas e pertencer "
+            "ao tipo de negócio da unidade."
+        )
 
 
 def _exigir_gestor_organizacional(ator: Usuario) -> None:
@@ -55,13 +88,32 @@ def criar_filial(
     if existe_filial_com_nome(session, dados.nome):
         raise ConflitoDeEstadoError("Já existe uma filial cadastrada com este nome.")
 
+    tipo_negocio = buscar_tipo_negocio_por_id(session, dados.tipo_negocio_id)
+    if tipo_negocio is None:
+        raise RecursoNaoEncontradoError("Tipo de negócio informado não encontrado.")
+    if not tipo_negocio.ativa:
+        raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
+
+    _validar_catalogo_padrao_ids(
+        session,
+        tipo_negocio_id=tipo_negocio.id,
+        catalogo_ids=dados.catalogo_padrao_ids,
+    )
+
     filial = Filial(
+        codigo=proximo_codigo_filial(session),
         nome=dados.nome,
         cidade=dados.cidade,
+        tipo_negocio_id=tipo_negocio.id,
         ativa=dados.ativa,
     )
     session.add(filial)
     session.flush()
+    substituir_vinculos_filial_catalogo(
+        session,
+        filial_id=filial.id,
+        catalogo_ids=list(dict.fromkeys(dados.catalogo_padrao_ids)),
+    )
 
     registrar_trilha_auditoria(
         session,
@@ -69,7 +121,13 @@ def criar_filial(
         entidade_id=filial.id,
         acao="CRIAR_FILIAL",
         ator_id=ator.id,
-        detalhes={"nome": filial.nome, "cidade": filial.cidade, "ativa": filial.ativa},
+        detalhes={
+            "codigo": filial.codigo,
+            "nome": filial.nome,
+            "cidade": filial.cidade,
+            "ativa": filial.ativa,
+            "catalogo_padrao_ids": dados.catalogo_padrao_ids,
+        },
     )
     session.commit()
     session.refresh(filial)
@@ -103,6 +161,13 @@ def atualizar_filial(
         filial.cidade = dados.cidade
     if "ativa" in campos_enviados and dados.ativa is not None:
         filial.ativa = dados.ativa
+    if "tipo_negocio_id" in campos_enviados and dados.tipo_negocio_id is not None:
+        tipo_negocio = buscar_tipo_negocio_por_id(session, dados.tipo_negocio_id)
+        if tipo_negocio is None:
+            raise RecursoNaoEncontradoError("Tipo de negócio informado não encontrado.")
+        if not tipo_negocio.ativa:
+            raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
+        filial.tipo_negocio_id = tipo_negocio.id
 
     session.flush()
     registrar_trilha_auditoria(
@@ -147,6 +212,7 @@ def criar_categoria(
         raise ConflitoDeEstadoError("Já existe uma categoria cadastrada com este nome.")
 
     categoria = Categoria(
+        codigo=proximo_codigo_categoria(session),
         nome=dados.nome,
         ativa=dados.ativa,
     )

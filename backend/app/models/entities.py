@@ -1,5 +1,7 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import (
     JSON,
@@ -9,12 +11,15 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
+    Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.uuid_catalogo import gerar_uuid_catalogo
 from app.domain.enums import (
     Role,
     SituacaoAtividade,
@@ -56,24 +61,130 @@ class Usuario(Base):
     equipe: Mapped[list["Usuario"]] = relationship("Usuario", back_populates="gerente")
 
 
-class Filial(Base):
-    __tablename__ = "filiais"
+class TipoNegocio(Base):
+    __tablename__ = "tipos_negocio"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
     nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
-    cidade: Mapped[str] = mapped_column(String(100), nullable=False)
     ativa: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
 
+    filiais: Mapped[list["Filial"]] = relationship("Filial", back_populates="tipo_negocio")
+    catalogo_atividades: Mapped[list["CatalogoAtividadePadrao"]] = relationship(
+        "CatalogoAtividadePadrao",
+        back_populates="tipo_negocio",
+    )
+
+
+class FilialCatalogoPadrao(Base):
+    __tablename__ = "filial_catalogo_padrao"
+
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    catalogo_atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("catalogo_atividades_padrao.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class Filial(Base):
+    __tablename__ = "filiais"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
+    nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    cidade: Mapped[str] = mapped_column(String(100), nullable=False)
+    tipo_negocio_id: Mapped[int] = mapped_column(
+        ForeignKey("tipos_negocio.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    ativa: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    tipo_negocio: Mapped["TipoNegocio"] = relationship("TipoNegocio", back_populates="filiais")
     auditorias: Mapped[list["Auditoria"]] = relationship("Auditoria", back_populates="filial")
+
+
+class CatalogoAtividadePadrao(Base):
+    """Item de catálogo reutilizável com UUID imutável para comparativo entre visitas."""
+
+    __tablename__ = "catalogo_atividades_padrao"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    uuid: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        unique=True,
+        nullable=False,
+        default=gerar_uuid_catalogo,
+    )
+    tipo_negocio_id: Mapped[int] = mapped_column(
+        ForeignKey("tipos_negocio.id", ondelete="RESTRICT"),
+        index=True,
+        nullable=False,
+    )
+    titulo: Mapped[str] = mapped_column(String(300), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    peso: Mapped[Decimal] = mapped_column(Numeric(6, 3), default=Decimal("1.0"), nullable=False)
+    ativa: Mapped[bool] = mapped_column(Boolean, default=True, index=True, nullable=False)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    tipo_negocio: Mapped["TipoNegocio"] = relationship(
+        "TipoNegocio",
+        back_populates="catalogo_atividades",
+    )
+    historico_pesos: Mapped[list["CatalogoAtividadePesoHistorico"]] = relationship(
+        "CatalogoAtividadePesoHistorico",
+        back_populates="catalogo_atividade",
+    )
+
+
+class CatalogoAtividadePesoHistorico(Base):
+    __tablename__ = "catalogo_atividade_peso_historico"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    catalogo_atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("catalogo_atividades_padrao.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    peso_anterior: Mapped[Decimal] = mapped_column(Numeric(6, 3), nullable=False)
+    peso_novo: Mapped[Decimal] = mapped_column(Numeric(6, 3), nullable=False)
+    alterado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    alterado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    catalogo_atividade: Mapped["CatalogoAtividadePadrao"] = relationship(
+        "CatalogoAtividadePadrao",
+        back_populates="historico_pesos",
+    )
+    alterado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[alterado_por_id])
 
 
 class Categoria(Base):
     __tablename__ = "categorias"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    codigo: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
     nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     ativa: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(
@@ -176,6 +287,11 @@ class Auditoria(Base):
     )
     notas_revisao: Mapped[str | None] = mapped_column(Text, nullable=True)
     contexto_apresentacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plano_descricao_acoes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plano_prazo_alvo: Mapped[date | None] = mapped_column(Date, nullable=True)
+    plano_responsavel: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    nota_final: Mapped[Decimal | None] = mapped_column(Numeric(4, 1), nullable=True)
+    nota_calculo_detalhe: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     categoria_id: Mapped[int] = mapped_column(
         ForeignKey("categorias.id", ondelete="RESTRICT"),
@@ -234,6 +350,16 @@ class AtividadeAuditoria(Base):
     pop_origem_id: Mapped[int | None] = mapped_column(
         ForeignKey("pops.id", ondelete="SET NULL"),
         nullable=True,
+    )
+    catalogo_atividade_id: Mapped[int | None] = mapped_column(
+        ForeignKey("catalogo_atividades_padrao.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    catalogo_atividade_uuid: Mapped[UUID | None] = mapped_column(nullable=True, index=True)
+    peso_catalogo: Mapped[Decimal | None] = mapped_column(Numeric(6, 3), nullable=True)
+    nao_realizada_nesta_visita: Mapped[bool] = mapped_column(
+        default=False,
+        nullable=False,
     )
     realizado_por_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuarios.id", ondelete="SET NULL"),

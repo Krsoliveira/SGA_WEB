@@ -1,10 +1,26 @@
+from decimal import Decimal
+
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.security import criar_access_token, gerar_hash_senha
+from app.core.uuid_catalogo import gerar_uuid_catalogo
 from app.domain.enums import Role, StatusPOP, TipoBlocoPOP
-from app.models.entities import POP, Categoria, Filial, PassoPOP, Usuario
+from app.models.base import utc_now
+from app.models.entities import (
+    POP,
+    CatalogoAtividadePadrao,
+    Categoria,
+    Filial,
+    PassoPOP,
+    TipoNegocio,
+    Usuario,
+)
+from app.repositories.cadastros_repo import proximo_codigo_categoria, proximo_codigo_filial
+from app.repositories.filial_catalogo_repo import substituir_vinculos_filial_catalogo
+from app.repositories.identidade_repo import listar_catalogo_ativo_por_tipo_negocio
 
 SENHA_PADRAO = "SenhaSegura123"
 
@@ -34,16 +50,78 @@ def criar_usuario(
 
 
 def criar_categoria(session: Session, nome: str, *, ativa: bool = True) -> Categoria:
-    categoria = Categoria(nome=nome, ativa=ativa)
+    categoria = Categoria(codigo=proximo_codigo_categoria(session), nome=nome, ativa=ativa)
     session.add(categoria)
     session.commit()
     session.refresh(categoria)
     return categoria
 
 
+def garantir_tipo_negocio_geral(session: Session) -> TipoNegocio:
+    existente = session.scalar(select(TipoNegocio).where(TipoNegocio.codigo == "GERAL"))
+    if existente is not None:
+        return existente
+    tipo = TipoNegocio(codigo="GERAL", nome="Geral", ativa=True)
+    session.add(tipo)
+    session.commit()
+    session.refresh(tipo)
+    return tipo
+
+
+def criar_catalogo_atividade(
+    session: Session,
+    *,
+    tipo_negocio: TipoNegocio,
+    titulo: str,
+    descricao: str | None = None,
+    peso: Decimal = Decimal("1.0"),
+    ativa: bool = True,
+) -> CatalogoAtividadePadrao:
+    instante = utc_now()
+    item = CatalogoAtividadePadrao(
+        uuid=gerar_uuid_catalogo(),
+        tipo_negocio_id=tipo_negocio.id,
+        titulo=titulo,
+        descricao=descricao,
+        peso=peso,
+        ativa=ativa,
+        criado_em=instante,
+        atualizado_em=instante,
+    )
+    session.add(item)
+    session.commit()
+    session.refresh(item)
+    return item
+
+
+def sincronizar_pacote_catalogo_filial(session: Session, filial: Filial) -> None:
+    """Vincula à filial todos os itens ativos do catálogo do tipo de negócio da unidade."""
+    catalogo_ids = [
+        item.id for item in listar_catalogo_ativo_por_tipo_negocio(session, filial.tipo_negocio_id)
+    ]
+    substituir_vinculos_filial_catalogo(session, filial_id=filial.id, catalogo_ids=catalogo_ids)
+
+
 def criar_filial(session: Session, nome: str, *, ativa: bool = True) -> Filial:
-    filial = Filial(nome=nome, cidade="Curitiba", ativa=ativa)
+    tipo = garantir_tipo_negocio_geral(session)
+    ativos = listar_catalogo_ativo_por_tipo_negocio(session, tipo.id)
+    if not ativos:
+        criar_catalogo_atividade(
+            session,
+            tipo_negocio=tipo,
+            titulo="Atividade padrão de teste",
+            descricao="Procedimento de teste",
+        )
+    filial = Filial(
+        codigo=proximo_codigo_filial(session),
+        nome=nome,
+        cidade="Curitiba",
+        tipo_negocio_id=tipo.id,
+        ativa=ativa,
+    )
     session.add(filial)
+    session.flush()
+    sincronizar_pacote_catalogo_filial(session, filial)
     session.commit()
     session.refresh(filial)
     return filial

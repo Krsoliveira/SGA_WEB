@@ -1,11 +1,9 @@
+import os
 from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.autogenerate import compare_metadata
-from alembic.config import Config
-from alembic.runtime.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, select
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateTable
 
@@ -29,61 +27,32 @@ from app.repositories.query_utils import (
     padrao_contem_like,
     paginar_consulta,
 )
+from tests.helpers import garantir_tipo_negocio_geral
 
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
+TABELAS_DOMINIO_SGA = {
+    "usuarios",
+    "filiais",
+    "categorias",
+    "tipos_negocio",
+    "catalogo_atividades_padrao",
+    "catalogo_atividade_peso_historico",
+    "sequencias_relatorio_anual",
+    "pops",
+    "passos_pop",
+    "auditorias",
+    "atividades_auditoria",
+    "anexos_auditoria",
+    "trilhas_auditoria",
+}
 
 
-def build_alembic_config() -> Config:
-    cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
-    cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
-    cfg.attributes["configure_logger"] = False
-    return cfg
-
-
-def test_alembic_upgrade_downgrade_e_fidelidade_ao_metadata(tmp_path: Path) -> None:
-    db_path = tmp_path / "alembic_roundtrip.sqlite3"
-    engine = create_engine(f"sqlite:///{db_path}")
-
-    with engine.begin() as conn:
-        cfg = build_alembic_config()
-        cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
-
-    tabelas_apos_upgrade = set(inspect(engine).get_table_names())
-    esperadas = {
-        "alembic_version",
-        "usuarios",
-        "filiais",
-        "categorias",
-        "sequencias_relatorio_anual",
-        "pops",
-        "passos_pop",
-        "auditorias",
-        "atividades_auditoria",
-        "anexos_auditoria",
-        "trilhas_auditoria",
-    }
-    assert esperadas.issubset(tabelas_apos_upgrade)
-
-    with engine.connect() as conn:
-        mc = MigrationContext.configure(conn)
-        diffs = compare_metadata(mc, Base.metadata)
-        assert diffs == []
-
-    with engine.begin() as conn:
-        cfg = build_alembic_config()
-        cfg.attributes["connection"] = conn
-        command.downgrade(cfg, "base")
-
-    tabelas_apos_downgrade = set(inspect(engine).get_table_names()) - {"alembic_version"}
-    assert tabelas_apos_downgrade == set()
-
-    with engine.begin() as conn:
-        cfg = build_alembic_config()
-        cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
-
-    engine.dispose()
+@pytest.mark.skipif(
+    not os.getenv("TEST_DATABASE_URL", "").strip(),
+    reason="Requer PostgreSQL de integração (TEST_DATABASE_URL).",
+)
+def test_flyway_v001_cria_schema_do_dominio(relational_engine: Engine) -> None:
+    tabelas = set(inspect(relational_engine).get_table_names())
+    assert TABELAS_DOMINIO_SGA.issubset(tabelas)
 
 
 def test_ddl_postgresql_compila_com_timestamptz_para_todas_as_tabelas() -> None:
@@ -102,11 +71,17 @@ def test_busca_like_escapa_curingas_e_paginacao_aplica_teto() -> None:
     Base.metadata.create_all(engine)
 
     with Session(engine) as session:
+        tipo_id = garantir_tipo_negocio_geral(session).id
         session.add_all(
             [
-                Filial(nome="Unidade Matriz", cidade="Curitiba"),
-                Filial(nome="Filial_Sul", cidade="Joinville"),
-                Filial(nome="Filial 100% Digital", cidade="São Paulo"),
+                Filial(codigo=1, nome="Unidade Matriz", cidade="Curitiba", tipo_negocio_id=tipo_id),
+                Filial(codigo=2, nome="Filial_Sul", cidade="Joinville", tipo_negocio_id=tipo_id),
+                Filial(
+                    codigo=3,
+                    nome="Filial 100% Digital",
+                    cidade="São Paulo",
+                    tipo_negocio_id=tipo_id,
+                ),
             ]
         )
         session.commit()
@@ -121,7 +96,7 @@ def test_busca_like_escapa_curingas_e_paginacao_aplica_teto() -> None:
         assert res_percent.items[0].nome == "Filial 100% Digital"
 
         # Busca por "Filial_S" com "_" escapado não casa com "Filial X"
-        session.add(Filial(nome="FilialXSul", cidade="Londrina"))
+        session.add(Filial(codigo=4, nome="FilialXSul", cidade="Londrina", tipo_negocio_id=tipo_id))
         session.commit()
         stmt_underscore = select(Filial).where(
             Filial.nome.ilike(padrao_contem_like("Filial_Sul"), escape=LIKE_ESCAPE_CHAR)
@@ -375,14 +350,21 @@ def test_calculo_total_paginas_e_ciclo_de_sessao_get_db(
         # Caminho de sucesso do gerador get_db() + cálculo de total_pages vazio e paginado
         gen_ok = get_db()
         sessao = next(gen_ok)
+        garantir_tipo_negocio_geral(sessao)
         vazio = paginar_consulta(sessao, select(Filial), page=1, size=2)
         assert vazio.total_pages == 0
 
+        tipo_id = garantir_tipo_negocio_geral(sessao).id
         sessao.add_all(
             [
-                Filial(nome="Filial A", cidade="Curitiba"),
-                Filial(nome="Filial B", cidade="Joinville"),
-                Filial(nome="Filial C", cidade="Florianópolis"),
+                Filial(codigo=10, nome="Filial A", cidade="Curitiba", tipo_negocio_id=tipo_id),
+                Filial(codigo=11, nome="Filial B", cidade="Joinville", tipo_negocio_id=tipo_id),
+                Filial(
+                    codigo=12,
+                    nome="Filial C",
+                    cidade="Florianópolis",
+                    tipo_negocio_id=tipo_id,
+                ),
             ]
         )
         sessao.commit()
@@ -395,7 +377,15 @@ def test_calculo_total_paginas_e_ciclo_de_sessao_get_db(
         # Em exceção não tratada, get_db() deve fazer rollback e descartar gravação pendente
         gen_erro = get_db()
         sessao_erro = next(gen_erro)
-        sessao_erro.add(Filial(nome="Filial Abortada", cidade="Maringá"))
+        tipo_abort = garantir_tipo_negocio_geral(sessao_erro).id
+        sessao_erro.add(
+            Filial(
+                codigo=13,
+                nome="Filial Abortada",
+                cidade="Maringá",
+                tipo_negocio_id=tipo_abort,
+            )
+        )
         sessao_erro.flush()
         with pytest.raises(RuntimeError, match="falha simulada"):
             gen_erro.throw(RuntimeError("falha simulada"))

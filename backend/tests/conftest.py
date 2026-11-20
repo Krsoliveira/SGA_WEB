@@ -3,11 +3,9 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Engine, create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
@@ -15,8 +13,9 @@ from app.core.database import get_db
 from app.core.rate_limit import login_rate_limiter
 from app.main import create_app
 from app.models import Base
+from app.models.entities import TipoNegocio
+from tests.flyway_migrations import aplicar_migracoes_versionadas_em_engine
 
-BACKEND_ROOT = Path(__file__).resolve().parents[1]
 TEST_JWT_SECRET = "chave_exclusiva_de_testes_automatizados_sga_com_entropia_minima"
 
 
@@ -28,13 +27,6 @@ def _enable_sqlite_foreign_keys(engine: Engine) -> None:
         cursor.close()
 
 
-def _build_alembic_config() -> Config:
-    cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
-    cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
-    cfg.attributes["configure_logger"] = False
-    return cfg
-
-
 @pytest.fixture
 def relational_engine(tmp_path: Path) -> Generator[Engine, None, None]:
     """Fornece engine relacional com FKs ativas (PostgreSQL no CI ou SQLite isolado local)."""
@@ -43,10 +35,7 @@ def relational_engine(tmp_path: Path) -> Generator[Engine, None, None]:
         engine = create_engine(external_db_url, pool_pre_ping=True, future=True)
         with engine.begin() as conn:
             conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        with engine.begin() as conn:
-            cfg = _build_alembic_config()
-            cfg.attributes["connection"] = conn
-            command.upgrade(cfg, "head")
+        aplicar_migracoes_versionadas_em_engine(engine)
         try:
             yield engine
         finally:
@@ -70,6 +59,14 @@ def relational_engine(tmp_path: Path) -> Generator[Engine, None, None]:
 def db_session(relational_engine: Engine) -> Generator[Session, None, None]:
     with Session(relational_engine, expire_on_commit=False) as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def _garantir_tipo_negocio_geral(db_session: Session) -> None:
+    existente = db_session.scalar(select(TipoNegocio.id).where(TipoNegocio.codigo == "GERAL"))
+    if existente is None:
+        db_session.add(TipoNegocio(codigo="GERAL", nome="Geral", ativa=True))
+        db_session.commit()
 
 
 @pytest.fixture

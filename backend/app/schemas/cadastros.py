@@ -7,8 +7,10 @@ from app.schemas.common import OrmOutputSchema, StrictInputSchema
 
 class FilialOutput(OrmOutputSchema):
     id: int
+    codigo: int
     nome: str
     cidade: str
+    tipo_negocio_id: int
     ativa: bool
     criado_em: datetime
 
@@ -16,6 +18,8 @@ class FilialOutput(OrmOutputSchema):
 class FilialCreateRequest(StrictInputSchema):
     nome: str = Field(..., min_length=2, max_length=120)
     cidade: str = Field(..., min_length=2, max_length=100)
+    tipo_negocio_id: int = Field(..., gt=0)
+    catalogo_padrao_ids: list[int] = Field(..., min_length=1)
     ativa: bool = True
 
     @field_validator("nome", "cidade")
@@ -29,6 +33,7 @@ class FilialCreateRequest(StrictInputSchema):
 class FilialUpdateRequest(StrictInputSchema):
     nome: str | None = Field(default=None, min_length=2, max_length=120)
     cidade: str | None = Field(default=None, min_length=2, max_length=100)
+    tipo_negocio_id: int | None = Field(default=None, gt=0)
     ativa: bool | None = None
 
     @field_validator("nome", "cidade")
@@ -41,6 +46,7 @@ class FilialUpdateRequest(StrictInputSchema):
 
 class CategoriaOutput(OrmOutputSchema):
     id: int
+    codigo: int
     nome: str
     ativa: bool
     criado_em: datetime

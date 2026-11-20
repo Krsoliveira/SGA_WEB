@@ -145,6 +145,18 @@ def test_download_remocao_alcance_e_bloqueio_fora_de_elaboracao(
     fisico.write_bytes(conteudo)
 
     # Fora de EM_ELABORACAO não se envia nem se remove evidência.
+    atividades_relatorio = auditoria["atividades"]
+    assert isinstance(atividades_relatorio, list)
+    padrao = atividades_relatorio[0]
+    assert isinstance(padrao, dict)
+    assert (
+        api_client.patch(
+            f"{base}/atividades/{padrao['id']}",
+            headers=h_a,
+            json={"situacao": "SEM_IRREGULARIDADES"},
+        ).status_code
+        == 200
+    )
     atividade = api_client.post(
         f"{base}/atividades",
         headers=h_a,
