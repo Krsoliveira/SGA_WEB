@@ -80,6 +80,7 @@ export function CategoriasPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
+              <TableCell>Código</TableCell>
               <TableCell>Nome</TableCell>
               <TableCell>Ativa</TableCell>
             </TableRow>
@@ -87,6 +88,7 @@ export function CategoriasPage() {
           <TableBody>
             {(categoriasQuery.data?.items ?? []).map((c) => (
               <TableRow key={c.id}>
+                <TableCell>{c.codigo}</TableCell>
                 <TableCell>{c.nome}</TableCell>
                 <TableCell>{c.ativa ? 'Sim' : 'Não'}</TableCell>
               </TableRow>

@@ -15,6 +15,7 @@ from app.models.entities import (
     TrilhaAuditoria,
     Usuario,
 )
+from app.repositories.cadastros_repo import proximo_codigo_categoria
 from app.repositories.pops_repo import listar_pops_publicados_por_categoria
 from tests.helpers import criar_filial
 
@@ -41,7 +42,7 @@ def _criar_usuario(
 
 
 def _criar_categoria(session: Session, nome: str, *, ativa: bool = True) -> Categoria:
-    cat = Categoria(nome=nome, ativa=ativa)
+    cat = Categoria(codigo=proximo_codigo_categoria(session), nome=nome, ativa=ativa)
     session.add(cat)
     session.commit()
     session.refresh(cat)

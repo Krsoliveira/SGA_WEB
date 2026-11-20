@@ -74,9 +74,14 @@ def test_busca_like_escapa_curingas_e_paginacao_aplica_teto() -> None:
         tipo_id = garantir_tipo_negocio_geral(session).id
         session.add_all(
             [
-                Filial(nome="Unidade Matriz", cidade="Curitiba", tipo_negocio_id=tipo_id),
-                Filial(nome="Filial_Sul", cidade="Joinville", tipo_negocio_id=tipo_id),
-                Filial(nome="Filial 100% Digital", cidade="São Paulo", tipo_negocio_id=tipo_id),
+                Filial(codigo=1, nome="Unidade Matriz", cidade="Curitiba", tipo_negocio_id=tipo_id),
+                Filial(codigo=2, nome="Filial_Sul", cidade="Joinville", tipo_negocio_id=tipo_id),
+                Filial(
+                    codigo=3,
+                    nome="Filial 100% Digital",
+                    cidade="São Paulo",
+                    tipo_negocio_id=tipo_id,
+                ),
             ]
         )
         session.commit()
@@ -91,7 +96,7 @@ def test_busca_like_escapa_curingas_e_paginacao_aplica_teto() -> None:
         assert res_percent.items[0].nome == "Filial 100% Digital"
 
         # Busca por "Filial_S" com "_" escapado não casa com "Filial X"
-        session.add(Filial(nome="FilialXSul", cidade="Londrina", tipo_negocio_id=tipo_id))
+        session.add(Filial(codigo=4, nome="FilialXSul", cidade="Londrina", tipo_negocio_id=tipo_id))
         session.commit()
         stmt_underscore = select(Filial).where(
             Filial.nome.ilike(padrao_contem_like("Filial_Sul"), escape=LIKE_ESCAPE_CHAR)
@@ -352,9 +357,14 @@ def test_calculo_total_paginas_e_ciclo_de_sessao_get_db(
         tipo_id = garantir_tipo_negocio_geral(sessao).id
         sessao.add_all(
             [
-                Filial(nome="Filial A", cidade="Curitiba", tipo_negocio_id=tipo_id),
-                Filial(nome="Filial B", cidade="Joinville", tipo_negocio_id=tipo_id),
-                Filial(nome="Filial C", cidade="Florianópolis", tipo_negocio_id=tipo_id),
+                Filial(codigo=10, nome="Filial A", cidade="Curitiba", tipo_negocio_id=tipo_id),
+                Filial(codigo=11, nome="Filial B", cidade="Joinville", tipo_negocio_id=tipo_id),
+                Filial(
+                    codigo=12,
+                    nome="Filial C",
+                    cidade="Florianópolis",
+                    tipo_negocio_id=tipo_id,
+                ),
             ]
         )
         sessao.commit()
@@ -369,7 +379,12 @@ def test_calculo_total_paginas_e_ciclo_de_sessao_get_db(
         sessao_erro = next(gen_erro)
         tipo_abort = garantir_tipo_negocio_geral(sessao_erro).id
         sessao_erro.add(
-            Filial(nome="Filial Abortada", cidade="Maringá", tipo_negocio_id=tipo_abort)
+            Filial(
+                codigo=13,
+                nome="Filial Abortada",
+                cidade="Maringá",
+                tipo_negocio_id=tipo_abort,
+            )
         )
         sessao_erro.flush()
         with pytest.raises(RuntimeError, match="falha simulada"):

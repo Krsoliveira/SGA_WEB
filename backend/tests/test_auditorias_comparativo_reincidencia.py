@@ -13,6 +13,7 @@ from tests.helpers import (
     criar_usuario,
     garantir_tipo_negocio_geral,
     headers_de,
+    sincronizar_pacote_catalogo_filial,
 )
 
 PLANO = {
@@ -182,10 +183,12 @@ def test_patch_nao_realizada_nesta_visita_fora_da_nota(
         gerente_id=gerente.id,
     )
     categoria = criar_categoria(db_session, "Lacuna")
-    filial = criar_filial(db_session, "Loja C")
     tipo = garantir_tipo_negocio_geral(db_session)
     criar_catalogo_atividade(db_session, tipo_negocio=tipo, titulo="Item X", peso=Decimal("1.0"))
     criar_catalogo_atividade(db_session, tipo_negocio=tipo, titulo="Item Y", peso=Decimal("1.0"))
+    filial = criar_filial(db_session, "Loja C")
+    sincronizar_pacote_catalogo_filial(db_session, filial)
+    db_session.commit()
     h_auditor = headers_de(auditor, test_settings)
     h_gerente = headers_de(gerente, test_settings)
     auditoria = abrir_auditoria(api_client, h_auditor, categoria=categoria, filial=filial)
