@@ -18,6 +18,9 @@ from app.models.entities import (
     TipoNegocio,
     Usuario,
 )
+from app.repositories.cadastros_repo import proximo_codigo_categoria, proximo_codigo_filial
+from app.repositories.filial_catalogo_repo import substituir_vinculos_filial_catalogo
+from app.repositories.identidade_repo import listar_catalogo_ativo_por_tipo_negocio
 
 SENHA_PADRAO = "SenhaSegura123"
 
@@ -47,7 +50,7 @@ def criar_usuario(
 
 
 def criar_categoria(session: Session, nome: str, *, ativa: bool = True) -> Categoria:
-    categoria = Categoria(nome=nome, ativa=ativa)
+    categoria = Categoria(codigo=proximo_codigo_categoria(session), nome=nome, ativa=ativa)
     session.add(categoria)
     session.commit()
     session.refresh(categoria)
@@ -91,10 +94,34 @@ def criar_catalogo_atividade(
     return item
 
 
+def sincronizar_pacote_catalogo_filial(session: Session, filial: Filial) -> None:
+    """Vincula à filial todos os itens ativos do catálogo do tipo de negócio da unidade."""
+    catalogo_ids = [
+        item.id for item in listar_catalogo_ativo_por_tipo_negocio(session, filial.tipo_negocio_id)
+    ]
+    substituir_vinculos_filial_catalogo(session, filial_id=filial.id, catalogo_ids=catalogo_ids)
+
+
 def criar_filial(session: Session, nome: str, *, ativa: bool = True) -> Filial:
     tipo = garantir_tipo_negocio_geral(session)
-    filial = Filial(nome=nome, cidade="Curitiba", tipo_negocio_id=tipo.id, ativa=ativa)
+    ativos = listar_catalogo_ativo_por_tipo_negocio(session, tipo.id)
+    if not ativos:
+        criar_catalogo_atividade(
+            session,
+            tipo_negocio=tipo,
+            titulo="Atividade padrão de teste",
+            descricao="Procedimento de teste",
+        )
+    filial = Filial(
+        codigo=proximo_codigo_filial(session),
+        nome=nome,
+        cidade="Curitiba",
+        tipo_negocio_id=tipo.id,
+        ativa=ativa,
+    )
     session.add(filial)
+    session.flush()
+    sincronizar_pacote_catalogo_filial(session, filial)
     session.commit()
     session.refresh(filial)
     return filial

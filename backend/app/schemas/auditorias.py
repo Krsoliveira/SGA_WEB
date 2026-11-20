@@ -22,7 +22,16 @@ class AuditoriaCreateRequest(StrictInputSchema):
     categoria_id: int = Field(..., gt=0)
     filial_id: int = Field(..., gt=0)
     data_inicio: date
+    data_prevista_termino: date | None = None
+    catalogo_somente_auditoria_ids: list[int] = Field(default_factory=list)
+    catalogo_perpetuar_unidade_ids: list[int] = Field(default_factory=list)
     realizado_por_id: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def validar_datas_abertura(self) -> "AuditoriaCreateRequest":
+        if self.data_prevista_termino is not None and self.data_prevista_termino < self.data_inicio:
+            raise ValueError("A data prevista de término não pode ser anterior ao início.")
+        return self
 
 
 class AuditoriaUpdateRequest(StrictInputSchema):

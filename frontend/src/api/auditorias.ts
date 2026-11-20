@@ -1,5 +1,6 @@
 import { apiRequest } from './client'
 import type {
+  AtividadeCreateBody,
   AtividadeUpdateBody,
   AuditoriaCreateBody,
   AuditoriaDetalhe,
@@ -33,6 +34,13 @@ export const atualizarPlanoAcao = (
   auditoriaId: number,
   body: PlanoAcaoUpdateBody,
 ) => apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/plano-acao`, { method: 'PUT', token, body })
+
+export const criarAtividade = (token: string, auditoriaId: number, body: AtividadeCreateBody) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/atividades`, {
+    method: 'POST',
+    token,
+    body,
+  })
 
 export const atualizarAtividade = (
   token: string,

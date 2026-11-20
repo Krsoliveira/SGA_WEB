@@ -58,19 +58,6 @@ def main() -> int:
         geral = next((t for t in items if t["codigo"] == "GERAL"), items[0])
         tipo_id = geral["id"]
 
-        filiais = client.get(f"{base}/filiais", headers=headers, params={"page": 1, "size": 100})
-        filiais.raise_for_status()
-        if not filiais.json()["items"]:
-            resp = client.post(
-                f"{base}/filiais",
-                headers=headers,
-                json={"nome": "Unidade Demo", "cidade": "São Paulo", "tipo_negocio_id": tipo_id},
-            )
-            resp.raise_for_status()
-            print(f"Filial criada: id={resp.json()['id']}")
-        else:
-            print("Filial já existe — ignorando criação.")
-
         categorias = client.get(f"{base}/categorias", headers=headers, params={"page": 1, "size": 100})
         categorias.raise_for_status()
         if not categorias.json()["items"]:
@@ -78,7 +65,7 @@ def main() -> int:
                 f"{base}/categorias", headers=headers, json={"nome": "Auditoria operacional"}
             )
             resp.raise_for_status()
-            print(f"Categoria criada: id={resp.json()['id']}")
+            print(f"Categoria criada: id={resp.json()['id']}, codigo={resp.json().get('codigo')}")
         else:
             print("Categoria já existe — ignorando criação.")
 
@@ -89,6 +76,7 @@ def main() -> int:
         )
         catalogo.raise_for_status()
         titulos_existentes = {i["titulo"] for i in catalogo.json()["items"]}
+        catalogo_ids: list[int] = [i["id"] for i in catalogo.json()["items"]]
         for titulo in ("Conferência de caixa", "Estoque e validade", "Atendimento ao cliente"):
             if titulo in titulos_existentes:
                 print(f"Catálogo já tem: {titulo}")
@@ -99,7 +87,30 @@ def main() -> int:
                 json={"tipo_negocio_id": tipo_id, "titulo": titulo, "peso": "1.0"},
             )
             resp.raise_for_status()
+            catalogo_ids.append(resp.json()["id"])
             print(f"Catálogo criado: {titulo}")
+
+        if not catalogo_ids:
+            print("Nenhum item de catálogo ativo — crie ao menos um antes da filial.", file=sys.stderr)
+            return 1
+
+        filiais = client.get(f"{base}/filiais", headers=headers, params={"page": 1, "size": 100})
+        filiais.raise_for_status()
+        if not filiais.json()["items"]:
+            resp = client.post(
+                f"{base}/filiais",
+                headers=headers,
+                json={
+                    "nome": "Unidade Demo",
+                    "cidade": "São Paulo",
+                    "tipo_negocio_id": tipo_id,
+                    "catalogo_padrao_ids": catalogo_ids,
+                },
+            )
+            resp.raise_for_status()
+            print(f"Filial criada: id={resp.json()['id']}, codigo={resp.json().get('codigo')}")
+        else:
+            print("Filial já existe — ignorando criação.")
 
     print("Pronto. Abra Nova auditoria no front (filial Demo + categoria).")
     return 0
