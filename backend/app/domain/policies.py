@@ -64,7 +64,7 @@ def validar_nc_das_atividades_para_submissao(
     *,
     atividades: Sequence[tuple[SituacaoAtividade, str | None, str | None, bool]],
 ) -> None:
-    """Garante não conformidade e recomendação antes da submissão (preenchimento pode ser posterior à situação)."""
+    """Exige NC e recomendação na submissão (texto pode vir depois da situação)."""
     for situacao, nao_conformidade, recomendacao, nao_realizada_nesta_visita in atividades:
         if nao_realizada_nesta_visita:
             continue
@@ -83,7 +83,9 @@ def validar_transicao_submissao(
     equipe_ids: set[int],
     realizado_por_id: int,
     situacoes_atividades: Sequence[SituacaoAtividade],
-    atividades_para_nc: Sequence[tuple[SituacaoAtividade, str | None, str | None, bool]] | None = None,
+    atividades_para_nc: (
+        Sequence[tuple[SituacaoAtividade, str | None, str | None, bool]] | None
+    ) = None,
 ) -> None:
     """Valida todas as pré-condições para submeter um relatório sem mutar o agregado."""
     exigir_alcance_sobre_auditoria(

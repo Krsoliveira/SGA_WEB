@@ -11,7 +11,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { atualizarAtividade } from '../../api/auditorias'
 import { ApiError } from '../../api/client'
 import type { AtividadeAuditoria, AuditoriaDetalhe, SituacaoAtividade } from '../../types/api'
@@ -79,7 +79,7 @@ export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
             <TableBody>
               {auditoria.atividades.map((at) => (
                 <LinhaAtividade
-                  key={at.id}
+                  key={`${at.id}-${at.situacao}`}
                   atividade={at}
                   editavel={editavel}
                   salvando={mutacao.isPending}
@@ -106,9 +106,6 @@ function LinhaAtividade({
   onSalvar: (body: Parameters<typeof atualizarAtividade>[3]) => void
 }) {
   const [situacaoSelecionada, setSituacaoSelecionada] = useState(atividade.situacao)
-  useEffect(() => {
-    setSituacaoSelecionada(atividade.situacao)
-  }, [atividade.id, atividade.situacao])
 
   const exigeNc = SITUACOES_EXIGEM_PLANO.includes(situacaoSelecionada)
 
