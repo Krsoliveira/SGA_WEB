@@ -147,15 +147,14 @@ def _avaliar_com_irregularidade(
     atividade_id: object,
 ) -> None:
     url = f"/api/v1/auditorias/{auditoria_id}/atividades/{atividade_id}"
-    incompleta = client.patch(
-        url, headers=headers, json={"situacao": "IRREGULARIDADE_GRAVE", "recomendacao": "  "}
-    )
+    somente_situacao = client.patch(url, headers=headers, json={"situacao": "IRREGULARIDADE_GRAVE"})
+    assert somente_situacao.status_code == 200
+    incompleta = client.patch(url, headers=headers, json={"recomendacao": "  "})
     assert incompleta.status_code == 422
     completa = client.patch(
         url,
         headers=headers,
         json={
-            "situacao": "IRREGULARIDADE_GRAVE",
             "nao_conformidade": "Divergência no fundo fixo.",
             "recomendacao": "Reconciliar diariamente.",
         },

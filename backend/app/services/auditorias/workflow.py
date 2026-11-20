@@ -36,6 +36,10 @@ def submeter_auditoria(session: Session, *, ator: Usuario, auditoria_id: int) ->
         equipe_ids=equipe_ids,
         realizado_por_id=auditoria.realizado_por_id,
         situacoes_atividades=[a.situacao for a in auditoria.atividades],
+        atividades_para_nc=[
+            (a.situacao, a.nao_conformidade, a.recomendacao, a.nao_realizada_nesta_visita)
+            for a in auditoria.atividades
+        ],
     )
     validar_plano_acao_para_transicao(auditoria)
     auditoria.status = StatusAuditoria.PENDENTE_REVISAO
