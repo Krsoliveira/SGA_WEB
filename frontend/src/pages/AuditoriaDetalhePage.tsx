@@ -118,8 +118,8 @@ export function AuditoriaDetalhePage() {
         />
       )}
       {token && <ComparativoVisitaSection token={token} auditoriaId={auditoriaId} />}
-      <PlanoAcaoSection token={token!} auditoria={a} />
       <AtividadesAuditoriaSection token={token!} auditoria={a} />
+      <PlanoAcaoSection token={token!} auditoria={a} />
     </AppShell>
   )
 }

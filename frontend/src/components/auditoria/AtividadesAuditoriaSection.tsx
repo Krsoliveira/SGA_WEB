@@ -11,6 +11,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { atualizarAtividade } from '../../api/auditorias'
 import { ApiError } from '../../api/client'
 import type { AtividadeAuditoria, AuditoriaDetalhe, SituacaoAtividade } from '../../types/api'
@@ -41,6 +42,9 @@ export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
     onSuccess: (data) => {
       queryClient.setQueryData(['auditoria', auditoria.id], data)
     },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['auditoria', auditoria.id] })
+    },
   })
 
   const erroMsg =
@@ -51,6 +55,10 @@ export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
       <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
         Atividades ({auditoria.atividades.length})
       </Typography>
+      <Alert severity="info" sx={{ mb: 2 }}>
+        Defina a situação de cada atividade; não conformidade, recomendação e plano de ação podem ser
+        preenchidos em seguida (obrigatórios apenas na submissão).
+      </Alert>
       {erroMsg && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {erroMsg}
@@ -71,7 +79,7 @@ export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
             <TableBody>
               {auditoria.atividades.map((at) => (
                 <LinhaAtividade
-                  key={at.id}
+                  key={`${at.id}-${at.situacao}`}
                   atividade={at}
                   editavel={editavel}
                   salvando={mutacao.isPending}
@@ -97,7 +105,9 @@ function LinhaAtividade({
   salvando: boolean
   onSalvar: (body: Parameters<typeof atualizarAtividade>[3]) => void
 }) {
-  const exigeNc = SITUACOES_EXIGEM_PLANO.includes(atividade.situacao)
+  const [situacaoSelecionada, setSituacaoSelecionada] = useState(atividade.situacao)
+
+  const exigeNc = SITUACOES_EXIGEM_PLANO.includes(situacaoSelecionada)
 
   if (!editavel) {
     return (
@@ -150,10 +160,11 @@ function LinhaAtividade({
           select
           size="small"
           label="Situação"
-          value={atividade.situacao}
+          value={situacaoSelecionada}
           disabled={salvando}
           onChange={(e) => {
             const situacao = e.target.value as SituacaoAtividade
+            setSituacaoSelecionada(situacao)
             onSalvar({ situacao })
           }}
           fullWidth

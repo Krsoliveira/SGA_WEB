@@ -53,8 +53,12 @@ export function CatalogoAtividadesPage() {
 
   return (
     <AppShell>
-      <Typography variant="h5" component="h1" sx={{ mb: 2, fontWeight: 700 }}>
+      <Typography variant="h5" component="h1" sx={{ mb: 1, fontWeight: 700 }}>
         Catálogo de atividades padrão
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        Itens ativos aqui são copiados automaticamente ao abrir uma auditoria da unidade com o mesmo tipo
+        de negócio.
       </Typography>
       <Paper sx={{ p: 2, mb: 3 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end' }}>
