@@ -9,7 +9,7 @@ import { TiposNegocioPage } from '../pages/admin/TiposNegocioPage'
 import { AuditoriaDetalhePage } from '../pages/AuditoriaDetalhePage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
-import { AdminRoute } from './AdminRoute'
+import { GestorRoute } from './GestorRoute'
 
 function Protected() {
   const { token, usuario, carregando } = useAuth()
@@ -25,7 +25,7 @@ export function AppRouter() {
       <Route element={<Protected />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
-        <Route element={<AdminRoute />}>
+        <Route element={<GestorRoute />}>
           <Route path="/admin/filiais" element={<FiliaisPage />} />
           <Route path="/admin/categorias" element={<CategoriasPage />} />
           <Route path="/admin/tipos-negocio" element={<TiposNegocioPage />} />

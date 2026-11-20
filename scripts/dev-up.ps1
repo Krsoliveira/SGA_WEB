@@ -1,6 +1,6 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$SeedAdmin)
+param([switch]$SeedAdmin, [switch]$SkipDocker)
 
 $ErrorActionPreference = 'Stop'
 $Raiz = Split-Path $PSScriptRoot -Parent

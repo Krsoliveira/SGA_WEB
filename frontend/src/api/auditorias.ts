@@ -2,9 +2,11 @@ import { apiRequest } from './client'
 import type {
   AtividadeCreateBody,
   AtividadeUpdateBody,
+  AtividadeCatalogoIncluirBody,
   AuditoriaCreateBody,
   AuditoriaDetalhe,
   AuditoriaResumo,
+  CatalogoAtividadePadraoOutput,
   ComparativoVisitaOutput,
   DashboardResumo,
   PaginaResponse,
@@ -37,6 +39,23 @@ export const atualizarPlanoAcao = (
 
 export const criarAtividade = (token: string, auditoriaId: number, body: AtividadeCreateBody) =>
   apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/atividades`, {
+    method: 'POST',
+    token,
+    body,
+  })
+
+export const listarCatalogoNaoVinculadoAuditoria = (token: string, auditoriaId: number) =>
+  apiRequest<CatalogoAtividadePadraoOutput[]>(
+    `/auditorias/${auditoriaId}/catalogo-nao-vinculado`,
+    { token },
+  )
+
+export const incluirAtividadeCatalogo = (
+  token: string,
+  auditoriaId: number,
+  body: AtividadeCatalogoIncluirBody,
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/atividades/catalogo`, {
     method: 'POST',
     token,
     body,

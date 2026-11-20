@@ -66,6 +66,11 @@ class ConcluirAuditoriaRequest(StrictInputSchema):
     justificativa_forcada: str | None = Field(default=None, max_length=2_000)
 
 
+class AtividadeCatalogoIncluirRequest(StrictInputSchema):
+    catalogo_atividade_id: int = Field(..., gt=0)
+    perpetuar_na_unidade: bool = False
+
+
 class AtividadeCreateRequest(StrictInputSchema):
     atividade_desc: str = Field(..., min_length=3, max_length=300)
     testes_realizados: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
