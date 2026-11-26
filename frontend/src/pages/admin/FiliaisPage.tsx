@@ -107,15 +107,40 @@ export function FiliaisPage() {
         O código da unidade é gerado automaticamente (1, 2, 3…). Selecione o pacote de atividades
         padrão aplicado a cada nova auditoria nesta filial.
       </Typography>
-      <Paper sx={{ p: 2, mb: 3 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end' }}>
-          <TextField label="Nome" size="small" value={nome} onChange={(e) => setNome(e.target.value)} />
-          <TextField label="Cidade" size="small" value={cidade} onChange={(e) => setCidade(e.target.value)} />
+      <Paper sx={{ p: 2.5, mb: 3 }}>
+        <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 600 }}>
+          Nova unidade (filial)
+        </Typography>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 240px' },
+            gap: 2,
+            alignItems: 'start',
+          }}
+        >
+          <TextField
+            label="Nome"
+            size="small"
+            fullWidth
+            required
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
+          <TextField
+            label="Cidade"
+            size="small"
+            fullWidth
+            required
+            value={cidade}
+            onChange={(e) => setCidade(e.target.value)}
+          />
           <TextField
             select
             label="Tipo de negócio"
             size="small"
-            sx={{ minWidth: 200 }}
+            fullWidth
+            required
             value={tipoId}
             onChange={(e) => setTipoId(e.target.value === '' ? '' : Number(e.target.value))}
           >
@@ -158,7 +183,12 @@ export function FiliaisPage() {
           </Box>
         )}
         <Box sx={{ mt: 2 }}>
-          <Button variant="contained" disabled={!podeSalvar} onClick={() => criarMutation.mutate()}>
+          <Button
+            variant="contained"
+            disabled={!podeSalvar}
+            onClick={() => criarMutation.mutate()}
+            sx={{ height: 40, px: 2.5 }}
+          >
             {criarMutation.isPending ? 'Salvando…' : 'Incluir filial'}
           </Button>
         </Box>
@@ -168,32 +198,52 @@ export function FiliaisPage() {
           </Alert>
         )}
       </Paper>
-      {filiaisQuery.isLoading ? (
-        <CircularProgress size={28} />
-      ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Código</TableCell>
-              <TableCell>Nome</TableCell>
-              <TableCell>Cidade</TableCell>
-              <TableCell>Tipo negócio</TableCell>
-              <TableCell>Ativa</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {(filiaisQuery.data?.items ?? []).map((f) => (
-              <TableRow key={f.id}>
-                <TableCell>{f.codigo}</TableCell>
-                <TableCell>{f.nome}</TableCell>
-                <TableCell>{f.cidade}</TableCell>
-                <TableCell>{f.tipo_negocio_id}</TableCell>
-                <TableCell>{f.ativa ? 'Sim' : 'Não'}</TableCell>
+      <Paper sx={{ overflow: 'hidden' }}>
+        {filiaisQuery.isLoading ? (
+          <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
+            <CircularProgress size={28} />
+          </Box>
+        ) : (
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ width: 96 }}>Código</TableCell>
+                <TableCell>Nome</TableCell>
+                <TableCell>Cidade</TableCell>
+                <TableCell>Tipo de negócio</TableCell>
+                <TableCell sx={{ width: 96 }}>Ativa</TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+            </TableHead>
+            <TableBody>
+              {(filiaisQuery.data?.items ?? []).length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} sx={{ py: 3 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Nenhuma filial cadastrada.
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              )}
+              {(filiaisQuery.data?.items ?? []).map((f) => {
+                const tipo = tiposQuery.data?.items.find((t) => t.id === f.tipo_negocio_id)
+                return (
+                  <TableRow key={f.id} hover>
+                    <TableCell sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+                      {f.codigo}
+                    </TableCell>
+                    <TableCell>{f.nome}</TableCell>
+                    <TableCell>{f.cidade}</TableCell>
+                    <TableCell>
+                      {tipo ? `${tipo.codigo} — ${tipo.nome}` : f.tipo_negocio_id}
+                    </TableCell>
+                    <TableCell>{f.ativa ? 'Sim' : 'Não'}</TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Paper>
     </AppShell>
   )
 }

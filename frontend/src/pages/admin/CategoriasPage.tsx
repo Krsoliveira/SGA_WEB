@@ -51,19 +51,23 @@ export function CategoriasPage() {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Classificação do relatório (ex.: Caixa, Operações).
       </Typography>
-      <Paper sx={{ p: 2, mb: 3 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-end' }}>
+      <Paper sx={{ p: 2.5, mb: 3 }}>
+        <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 600 }}>
+          Nova categoria
+        </Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}>
           <TextField
             label="Nome"
             size="small"
             value={nome}
             onChange={(e) => setNome(e.target.value)}
-            sx={{ minWidth: 260 }}
+            sx={{ minWidth: 280, flex: { xs: '1 1 100%', sm: '0 1 360px' } }}
           />
           <Button
             variant="contained"
             disabled={!nome.trim() || criarMutation.isPending}
             onClick={() => criarMutation.mutate()}
+            sx={{ height: 40, px: 2.5 }}
           >
             {criarMutation.isPending ? 'Salvando…' : 'Incluir categoria'}
           </Button>
@@ -74,28 +78,43 @@ export function CategoriasPage() {
           </Alert>
         )}
       </Paper>
-      {categoriasQuery.isLoading ? (
-        <CircularProgress size={28} />
-      ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Código</TableCell>
-              <TableCell>Nome</TableCell>
-              <TableCell>Ativa</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {(categoriasQuery.data?.items ?? []).map((c) => (
-              <TableRow key={c.id}>
-                <TableCell>{c.codigo}</TableCell>
-                <TableCell>{c.nome}</TableCell>
-                <TableCell>{c.ativa ? 'Sim' : 'Não'}</TableCell>
+      <Paper sx={{ overflow: 'hidden' }}>
+        {categoriasQuery.isLoading ? (
+          <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
+            <CircularProgress size={28} />
+          </Box>
+        ) : (
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ width: 96 }}>Código</TableCell>
+                <TableCell>Nome</TableCell>
+                <TableCell sx={{ width: 96 }}>Ativa</TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+            </TableHead>
+            <TableBody>
+              {(categoriasQuery.data?.items ?? []).length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} sx={{ py: 3 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Nenhuma categoria cadastrada.
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              )}
+              {(categoriasQuery.data?.items ?? []).map((c) => (
+                <TableRow key={c.id} hover>
+                  <TableCell sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+                    {c.codigo}
+                  </TableCell>
+                  <TableCell>{c.nome}</TableCell>
+                  <TableCell>{c.ativa ? 'Sim' : 'Não'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Paper>
     </AppShell>
   )
 }
