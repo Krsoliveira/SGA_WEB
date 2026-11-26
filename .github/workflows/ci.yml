@@ -35,6 +35,13 @@ jobs:
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Varredura de segredos no histórico e árvore (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verificar ausência de segredos e arquivos sensíveis versionados
         run: |
@@ -156,17 +163,7 @@ jobs:
       - name: Checkout do código
         uses: actions/checkout@v4
 
-      - name: Verificar presença do pacote frontend
-        id: check_frontend
-        run: |
-          if [ -f "frontend/package.json" ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Configurar Node.js 24 LTS
-        if: steps.check_frontend.outputs.exists == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -174,26 +171,25 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Instalar dependências do frontend
-        if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
         run: npm ci
 
       - name: Checagem de tipos (tsc -b --noEmit)
-        if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
         run: npm run typecheck
 
-      - name: Lint (ESLint)
-        if: steps.check_frontend.outputs.exists == 'true'
+      - name: Lint estrito sem warnings (oxlint --deny-warnings)
         working-directory: frontend
         run: npm run lint
 
+      - name: Auditoria de vulnerabilidades em pacotes (npm audit)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
       - name: Testes de componentes (Vitest)
-        if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
         run: npm test -- --run
 
       - name: Build de produção (Vite)
-        if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
         run: npm run build
