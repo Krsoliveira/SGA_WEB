@@ -6,7 +6,9 @@ import Card from '@mui/material/Card'
 import CardActionArea from '@mui/material/CardActionArea'
 import CardContent from '@mui/material/CardContent'
 import CircularProgress from '@mui/material/CircularProgress'
+import Divider from '@mui/material/Divider'
 import MenuItem from '@mui/material/MenuItem'
+import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -181,146 +183,155 @@ export function DashboardPage() {
         ))}
       </Box>
 
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          flexWrap: 'wrap',
-          gap: 2,
-          mb: 2,
-        }}
-      >
-        <TextField
-          select
-          label="Filial"
-          size="small"
-          value={filialId}
-          onChange={(e) => {
-            setFilialId(e.target.value === '' ? '' : Number(e.target.value))
-            setPage(0)
+      <Paper sx={{ overflow: 'hidden' }}>
+        <Box
+          sx={{
+            p: 2,
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            flexWrap: 'wrap',
+            alignItems: { md: 'center' },
+            gap: 2,
           }}
-          sx={{ minWidth: 200 }}
         >
-          <MenuItem value="">Todas</MenuItem>
-          {(filiais.data?.items ?? []).map((f) => (
-            <MenuItem key={f.id} value={f.id}>
-              {f.nome}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          label="Categoria"
-          size="small"
-          value={categoriaId}
-          onChange={(e) => {
-            setCategoriaId(e.target.value === '' ? '' : Number(e.target.value))
-            setPage(0)
-          }}
-          sx={{ minWidth: 200 }}
-        >
-          <MenuItem value="">Todas</MenuItem>
-          {(categorias.data?.items ?? []).map((c) => (
-            <MenuItem key={c.id} value={c.id}>
-              {c.nome}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          label="Buscar relatório"
-          size="small"
-          value={buscaRascunho}
-          onChange={(e) => setBuscaRascunho(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') aplicarBusca()
-          }}
-          placeholder="Código, filial, categoria…"
-          sx={{ flex: 1, minWidth: 220 }}
-        />
-        <Button variant="outlined" onClick={aplicarBusca}>
-          Buscar
-        </Button>
-        {temFiltroAvancado && (
-          <Button size="small" onClick={limparFiltros}>
-            Limpar filtros
-            {filtroStatus !== 'TODOS' ? ` (${metaStatusAuditoria(filtroStatus).rotulo})` : ''}
+          <TextField
+            select
+            label="Filial"
+            size="small"
+            value={filialId}
+            onChange={(e) => {
+              setFilialId(e.target.value === '' ? '' : Number(e.target.value))
+              setPage(0)
+            }}
+            sx={{ minWidth: 200 }}
+          >
+            <MenuItem value="">Todas</MenuItem>
+            {(filiais.data?.items ?? []).map((f) => (
+              <MenuItem key={f.id} value={f.id}>
+                {f.nome}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Categoria"
+            size="small"
+            value={categoriaId}
+            onChange={(e) => {
+              setCategoriaId(e.target.value === '' ? '' : Number(e.target.value))
+              setPage(0)
+            }}
+            sx={{ minWidth: 200 }}
+          >
+            <MenuItem value="">Todas</MenuItem>
+            {(categorias.data?.items ?? []).map((c) => (
+              <MenuItem key={c.id} value={c.id}>
+                {c.nome}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Buscar relatório"
+            size="small"
+            value={buscaRascunho}
+            onChange={(e) => setBuscaRascunho(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') aplicarBusca()
+            }}
+            placeholder="Código, filial, categoria…"
+            sx={{ flex: 1, minWidth: 220 }}
+          />
+          <Button variant="outlined" onClick={aplicarBusca} sx={{ height: 40, px: 2.5 }}>
+            Buscar
           </Button>
-        )}
-      </Box>
+          {temFiltroAvancado && (
+            <Button size="small" onClick={limparFiltros} sx={{ height: 40 }}>
+              Limpar filtros
+              {filtroStatus !== 'TODOS' ? ` (${metaStatusAuditoria(filtroStatus).rotulo})` : ''}
+            </Button>
+          )}
+        </Box>
 
-      <TableContainer>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Relatório</TableCell>
-              <TableCell>Filial</TableCell>
-              <TableCell>Categoria</TableCell>
-              <TableCell>Responsável</TableCell>
-              <TableCell>Início</TableCell>
-              <TableCell align="right">Nota</TableCell>
-              <TableCell>Status</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {lista.isFetching && itens.length === 0 ? (
+        <Divider />
+
+        <TableContainer>
+          <Table size="small">
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={7} align="center">
-                  <CircularProgress size={24} />
-                </TableCell>
+                <TableCell>Relatório</TableCell>
+                <TableCell>Filial</TableCell>
+                <TableCell>Categoria</TableCell>
+                <TableCell>Responsável</TableCell>
+                <TableCell>Início</TableCell>
+                <TableCell align="right">Nota</TableCell>
+                <TableCell>Status</TableCell>
               </TableRow>
-            ) : itens.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7}>
-                  <Alert severity="info" sx={{ my: 1 }}>
-                    Nenhuma auditoria encontrada com os filtros atuais.
-                  </Alert>
-                </TableCell>
-              </TableRow>
-            ) : (
-              itens.map((a) => (
-                <TableRow
-                  key={a.id}
-                  hover
-                  sx={{ cursor: 'pointer' }}
-                  onClick={() => navigate(`/auditorias/${a.id}`)}
-                >
-                  <TableCell>
-                    <RouterLink
-                      to={`/auditorias/${a.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      style={{ color: 'inherit', fontWeight: 600 }}
-                    >
-                      {a.codigo_relatorio}
-                    </RouterLink>
-                  </TableCell>
-                  <TableCell>{a.filial_nome}</TableCell>
-                  <TableCell>{a.categoria_nome}</TableCell>
-                  <TableCell>{a.realizado_por_nome}</TableCell>
-                  <TableCell>{formatarData(a.data_inicio)}</TableCell>
-                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {a.nota_final != null ? formatarNota(a.nota_final) : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <StatusAuditoriaBadge status={a.status} />
+            </TableHead>
+            <TableBody>
+              {lista.isFetching && itens.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                    <CircularProgress size={24} />
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+              ) : itens.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7}>
+                    <Alert severity="info" sx={{ my: 1 }}>
+                      Nenhuma auditoria encontrada com os filtros atuais.
+                    </Alert>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                itens.map((a) => (
+                  <TableRow
+                    key={a.id}
+                    hover
+                    sx={{ cursor: 'pointer' }}
+                    onClick={() => navigate(`/auditorias/${a.id}`)}
+                  >
+                    <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      <RouterLink
+                        to={`/auditorias/${a.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ color: 'inherit', fontWeight: 600 }}
+                      >
+                        {a.codigo_relatorio}
+                      </RouterLink>
+                    </TableCell>
+                    <TableCell>{a.filial_nome}</TableCell>
+                    <TableCell>{a.categoria_nome}</TableCell>
+                    <TableCell>{a.realizado_por_nome}</TableCell>
+                    <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {formatarData(a.data_inicio)}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {a.nota_final != null ? formatarNota(a.nota_final) : '—'}
+                    </TableCell>
+                    <TableCell>
+                      <StatusAuditoriaBadge status={a.status} />
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
 
-      <TablePagination
-        component="div"
-        count={total}
-        page={page}
-        onPageChange={(_, novaPage) => setPage(novaPage)}
-        rowsPerPage={TAMANHO_PAGINA_AUDITORIAS}
-        rowsPerPageOptions={[TAMANHO_PAGINA_AUDITORIAS]}
-        labelDisplayedRows={({ from, to, count }) =>
-          `${from}–${to} de ${count !== -1 ? count : `mais de ${to}`}`
-        }
-      />
+        <Divider />
+
+        <TablePagination
+          component="div"
+          count={total}
+          page={page}
+          onPageChange={(_, novaPage) => setPage(novaPage)}
+          rowsPerPage={TAMANHO_PAGINA_AUDITORIAS}
+          rowsPerPageOptions={[TAMANHO_PAGINA_AUDITORIAS]}
+          labelDisplayedRows={({ from, to, count }) =>
+            `${from}–${to} de ${count !== -1 ? count : `mais de ${to}`}`
+          }
+        />
+      </Paper>
 
       <NovaAuditoriaDialog
         aberto={dialogNova}
