@@ -5,11 +5,6 @@ from fastapi.responses import FileResponse, Response
 
 from app.api.deps import CurrentUserDep, DbSessionDep, SettingsDep
 from app.domain.enums import StatusAuditoria
-from app.repositories.auditorias_repo import (
-    CampoOrdenacao,
-    DirecaoOrdenacao,
-    FiltrosAuditoria,
-)
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE
 from app.schemas.auditorias import (
     AnexoOutput,
@@ -33,6 +28,11 @@ from app.schemas.auditorias import (
 from app.schemas.common import PaginaResponse
 from app.schemas.identidade import CatalogoAtividadePadraoOutput
 from app.services import anexos_service, auditorias_service, pdf_service
+from app.services.auditorias_service import (
+    CampoOrdenacao,
+    DirecaoOrdenacao,
+    FiltrosAuditoria,
+)
 
 router = APIRouter(tags=["Auditorias"])
 

@@ -1,5 +1,10 @@
 """Fachada pública dos casos de uso de auditorias (R2: implementação em app.services.auditorias)."""
 
+from app.repositories.auditorias_repo import (
+    CampoOrdenacao,
+    DirecaoOrdenacao,
+    FiltrosAuditoria,
+)
 from app.services.auditorias.alcance import carregar_auditoria_no_alcance
 from app.services.auditorias.atividades import (
     atualizar_atividade,
@@ -22,6 +27,9 @@ from app.services.auditorias.workflow import (
 )
 
 __all__ = [
+    "CampoOrdenacao",
+    "DirecaoOrdenacao",
+    "FiltrosAuditoria",
     "aprovar_auditoria",
     "atualizar_atividade",
     "atualizar_auditoria",
