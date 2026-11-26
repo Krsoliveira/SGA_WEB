@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { AuthContext, type AuthContextValue } from './AuthContext'
+import { AuthContext, type AuthContextValue } from './authContextValue'
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
