@@ -16,7 +16,7 @@ import TextField from '@mui/material/TextField'
 import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { criarFilial, listarFiliais } from '../../api/cadastros'
 import { ApiError } from '../../api/client'
@@ -30,7 +30,7 @@ export function FiliaisPage() {
   const [nome, setNome] = useState('')
   const [cidade, setCidade] = useState('')
   const [tipoId, setTipoId] = useState<number | ''>('')
-  const [catalogoSelecionado, setCatalogoSelecionado] = useState<Set<number>>(new Set())
+  const [desmarcados, setDesmarcados] = useState<Set<number>>(new Set())
 
   const tiposQuery = useQuery({
     queryKey: ['tipos-negocio'],
@@ -52,13 +52,14 @@ export function FiliaisPage() {
 
   const itensCatalogo = useMemo(() => catalogoQuery.data?.items ?? [], [catalogoQuery.data])
 
-  useEffect(() => {
-    if (tipoId === '' || !catalogoQuery.data) {
-      setCatalogoSelecionado(new Set())
-      return
-    }
-    setCatalogoSelecionado(new Set(catalogoQuery.data.items.filter((c) => c.ativa).map((c) => c.id)))
-  }, [tipoId, catalogoQuery.data])
+  const catalogoSelecionado = useMemo(() => {
+    if (tipoId === '' || !catalogoQuery.data) return new Set<number>()
+    return new Set(
+      catalogoQuery.data.items
+        .filter((c) => c.ativa && !desmarcados.has(c.id))
+        .map((c) => c.id),
+    )
+  }, [tipoId, catalogoQuery.data, desmarcados])
 
   const criarMutation = useMutation({
     mutationFn: () =>
@@ -76,7 +77,7 @@ export function FiliaisPage() {
   })
 
   const toggleCatalogo = (id: number) => {
-    setCatalogoSelecionado((prev) => {
+    setDesmarcados((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
@@ -117,7 +118,10 @@ export function FiliaisPage() {
             size="small"
             sx={{ minWidth: 200 }}
             value={tipoId}
-            onChange={(e) => setTipoId(e.target.value === '' ? '' : Number(e.target.value))}
+            onChange={(e) => {
+              setTipoId(e.target.value === '' ? '' : Number(e.target.value))
+              setDesmarcados(new Set())
+            }}
           >
             {(tiposQuery.data?.items ?? []).map((t) => (
               <MenuItem key={t.id} value={t.id}>

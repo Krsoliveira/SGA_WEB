@@ -1,17 +1,8 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchPerfil, login as loginApi } from '../api/auth'
 import type { UsuarioOutput } from '../types/api'
+import { AuthContext } from './authContextValue'
 import { clearAccessToken, readAccessToken, writeAccessToken } from './tokenStorage'
-
-export interface AuthContextValue {
-  usuario: UsuarioOutput | null
-  token: string | null
-  carregando: boolean
-  login: (id: string, senha: string) => Promise<void>
-  logout: () => void
-}
-
-export const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<UsuarioOutput | null>(null)
@@ -21,7 +12,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const t = readAccessToken()
     if (!t) {
-      setCarregando(false)
       return
     }
     fetchPerfil(t)

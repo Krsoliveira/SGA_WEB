@@ -16,7 +16,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import {
   criarCatalogoAtividade,
@@ -30,7 +30,7 @@ import { useAuth } from '../../auth/useAuth'
 export function CatalogoAtividadesPage() {
   const { token } = useAuth()
   const queryClient = useQueryClient()
-  const [tipoId, setTipoId] = useState<number | ''>('')
+  const [tipoEscolha, setTipoEscolha] = useState<number | '' | undefined>(undefined)
   const [titulo, setTitulo] = useState('')
   const [descricao, setDescricao] = useState('')
 
@@ -45,10 +45,7 @@ export function CatalogoAtividadesPage() {
     return geral?.id
   }, [tiposQuery.data])
 
-  useEffect(() => {
-    if (tipoId !== '' || !tipoGeralId) return
-    setTipoId(tipoGeralId)
-  }, [tipoGeralId, tipoId])
+  const tipoId: number | '' = tipoEscolha !== undefined ? tipoEscolha : (tipoGeralId ?? '')
 
   const catalogoQuery = useQuery({
     queryKey: ['catalogo-atividades', tipoId],
@@ -106,7 +103,7 @@ export function CatalogoAtividadesPage() {
             size="small"
             sx={{ minWidth: 220 }}
             value={tipoId}
-            onChange={(e) => setTipoId(e.target.value === '' ? '' : Number(e.target.value))}
+            onChange={(e) => setTipoEscolha(e.target.value === '' ? '' : Number(e.target.value))}
             helperText={
               tipoSelecionado?.codigo === 'GERAL'
                 ? 'Catálogo geral — ideal para a maioria dos testes'
@@ -159,7 +156,7 @@ export function CatalogoAtividadesPage() {
           size="small"
           sx={{ minWidth: 220 }}
           value={tipoId}
-          onChange={(e) => setTipoId(e.target.value === '' ? '' : Number(e.target.value))}
+          onChange={(e) => setTipoEscolha(e.target.value === '' ? '' : Number(e.target.value))}
         >
           <MenuItem value="">Todos os tipos</MenuItem>
           {tiposQuery.data?.items.map((t) => (
