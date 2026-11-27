@@ -20,9 +20,11 @@ from app.services.identidade_service import (
     atualizar_tipo_negocio,
     criar_catalogo_atividade,
     criar_tipo_negocio,
+    desativar_catalogo_atividade,
     listar_catalogo_atividades,
     listar_historico_peso_catalogo,
     listar_tipos_negocio,
+    obter_catalogo_atividade,
 )
 
 router = APIRouter(tags=["Identidade operacional (Fase 2)"])
@@ -89,6 +91,19 @@ def get_catalogo_atividades(
     return PaginaResponse.from_resultado(resultado, itens)
 
 
+@router.get(
+    "/catalogo-atividades-padrao/{catalogo_id}",
+    response_model=CatalogoAtividadePadraoOutput,
+)
+def get_catalogo_atividade(
+    catalogo_id: Annotated[int, Path(gt=0)],
+    _usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> CatalogoAtividadePadraoOutput:
+    item = obter_catalogo_atividade(session, catalogo_id=catalogo_id)
+    return CatalogoAtividadePadraoOutput.model_validate(item)
+
+
 @router.post(
     "/catalogo-atividades-padrao",
     response_model=CatalogoAtividadePadraoOutput,
@@ -118,6 +133,23 @@ def patch_catalogo_atividade(
         ator=usuario_atual,
         catalogo_id=catalogo_id,
         dados=dados,
+    )
+    return CatalogoAtividadePadraoOutput.model_validate(item)
+
+
+@router.delete(
+    "/catalogo-atividades-padrao/{catalogo_id}",
+    response_model=CatalogoAtividadePadraoOutput,
+)
+def delete_catalogo_atividade(
+    catalogo_id: Annotated[int, Path(gt=0)],
+    usuario_atual: GestorOrganizacionalDep,
+    session: DbSessionDep,
+) -> CatalogoAtividadePadraoOutput:
+    item = desativar_catalogo_atividade(
+        session,
+        ator=usuario_atual,
+        catalogo_id=catalogo_id,
     )
     return CatalogoAtividadePadraoOutput.model_validate(item)
 

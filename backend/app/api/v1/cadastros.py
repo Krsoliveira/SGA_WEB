@@ -19,8 +19,10 @@ from app.services.cadastros_service import (
     atualizar_filial,
     criar_categoria,
     criar_filial,
+    desativar_filial,
     listar_categorias,
     listar_filiais,
+    obter_filial,
 )
 
 router = APIRouter(tags=["Filiais e Categorias"])
@@ -46,6 +48,16 @@ def get_filiais(
     return PaginaResponse.from_resultado(resultado, itens)
 
 
+@router.get("/filiais/{filial_id}", response_model=FilialOutput)
+def get_filial(
+    filial_id: Annotated[int, Path(gt=0)],
+    _usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> FilialOutput:
+    filial = obter_filial(session, filial_id=filial_id)
+    return FilialOutput.model_validate(filial)
+
+
 @router.post("/filiais", response_model=FilialOutput, status_code=status.HTTP_201_CREATED)
 def post_filial(
     dados: FilialCreateRequest,
@@ -69,6 +81,16 @@ def patch_filial(
         filial_id=filial_id,
         dados=dados,
     )
+    return FilialOutput.model_validate(filial)
+
+
+@router.delete("/filiais/{filial_id}", response_model=FilialOutput)
+def delete_filial(
+    filial_id: Annotated[int, Path(gt=0)],
+    usuario_atual: GestorOrganizacionalDep,
+    session: DbSessionDep,
+) -> FilialOutput:
+    filial = desativar_filial(session, ator=usuario_atual, filial_id=filial_id)
     return FilialOutput.model_validate(filial)
 
 

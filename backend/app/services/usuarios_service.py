@@ -208,3 +208,41 @@ def atualizar_usuario_admin(
     session.commit()
     session.refresh(alvo)
     return alvo
+
+
+def desativar_usuario_admin(
+    session: Session,
+    *,
+    ator: Usuario,
+    usuario_id: int,
+) -> Usuario:
+    """Desativa conta funcional via DELETE REST respeitando travas de segurança."""
+    _exigir_admin(ator)
+
+    alvo = buscar_usuario_por_id(session, usuario_id)
+    if alvo is None:
+        raise RecursoNaoEncontradoError("Usuário não encontrado.")
+
+    if ator.id == alvo.id:
+        raise RegraDeNegocioError("Não é permitido desativar a própria conta administrativa.")
+
+    if (
+        alvo.role == Role.ADMIN
+        and alvo.ativo
+        and contar_admins_ativos(session, ignorar_id=alvo.id) == 0
+    ):
+        raise RegraDeNegocioError("O sistema deve manter ao menos um administrador ativo.")
+
+    alvo.ativo = False
+    session.flush()
+    registrar_trilha_auditoria(
+        session,
+        entidade="Usuario",
+        entidade_id=alvo.id,
+        acao="DESATIVAR_USUARIO",
+        ator_id=ator.id,
+        detalhes={"codigo": alvo.codigo, "username": alvo.username, "ativo": False},
+    )
+    session.commit()
+    session.refresh(alvo)
+    return alvo
