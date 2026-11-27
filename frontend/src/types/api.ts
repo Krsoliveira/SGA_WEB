@@ -52,6 +52,7 @@ export interface FilialOutput {
   nome: string
   cidade: string
   tipo_negocio_id: number
+  catalogo_padrao_ids?: number[]
   ativa: boolean
   criado_em: string
 }

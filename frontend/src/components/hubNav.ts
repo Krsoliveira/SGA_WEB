@@ -1,6 +1,7 @@
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined'
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined'
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined'
 import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined'
 import TopicOutlinedIcon from '@mui/icons-material/TopicOutlined'
 import type { SvgIconComponent } from '@mui/icons-material'
@@ -57,6 +58,13 @@ export const HUB_NAV_SECOES: { titulo: string; itens: HubNavItem[] }[] = [
         para: '/admin/categorias',
         icone: TopicOutlinedIcon,
         prefixoAtivo: '/admin/categorias',
+        papeis: PAPEIS_GESTOR,
+      },
+      {
+        rotulo: 'Colaboradores',
+        para: '/admin/usuarios',
+        icone: PeopleOutlinedIcon,
+        prefixoAtivo: '/admin/usuarios',
         papeis: PAPEIS_GESTOR,
       },
     ],
