@@ -3,9 +3,12 @@ import type { CategoriaOutput, FilialOutput, PaginaResponse } from '../types/api
 
 export const listarFiliais = (
   token: string,
-  params: { page?: number; size?: number; ativa?: boolean | null } = {},
+  params: { page?: number; size?: number; busca?: string; ativa?: boolean | null } = {},
 ) => {
   const q = new URLSearchParams({ page: String(params.page ?? 1), size: String(params.size ?? 100) })
+  if (params.busca && params.busca.trim()) {
+    q.set('busca', params.busca.trim())
+  }
   if (params.ativa !== undefined && params.ativa !== null) {
     q.set('ativa', String(params.ativa))
   }
@@ -13,6 +16,9 @@ export const listarFiliais = (
 }
 
 export const listarFiliaisAtivas = (token: string) => listarFiliais(token, { ativa: true })
+
+export const obterFilial = (token: string, filialId: number) =>
+  apiRequest<FilialOutput>(`/filiais/${filialId}`, { token })
 
 export const criarFilial = (
   token: string,
@@ -24,6 +30,29 @@ export const criarFilial = (
     ativa?: boolean
   },
 ) => apiRequest<FilialOutput>('/filiais', { method: 'POST', token, body: { ativa: true, ...body } })
+
+export const atualizarFilial = (
+  token: string,
+  filialId: number,
+  body: {
+    nome?: string
+    cidade?: string
+    tipo_negocio_id?: number
+    catalogo_padrao_ids?: number[]
+    ativa?: boolean
+  },
+) =>
+  apiRequest<FilialOutput>(`/filiais/${filialId}`, {
+    method: 'PATCH',
+    token,
+    body,
+  })
+
+export const desativarFilial = (token: string, filialId: number) =>
+  apiRequest<FilialOutput>(`/filiais/${filialId}`, {
+    method: 'DELETE',
+    token,
+  })
 
 export const listarCategorias = (
   token: string,
