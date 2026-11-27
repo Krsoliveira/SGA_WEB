@@ -1,5 +1,5 @@
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.entities import Categoria, Filial
 from app.repositories.query_utils import (
@@ -12,7 +12,10 @@ from app.repositories.query_utils import (
 
 
 def buscar_filial_por_id(session: Session, filial_id: int) -> Filial | None:
-    return session.get(Filial, filial_id)
+    stmt = (
+        select(Filial).options(selectinload(Filial.vinculos_catalogo)).where(Filial.id == filial_id)
+    )
+    return session.scalar(stmt)
 
 
 def existe_filial_com_nome(
@@ -35,7 +38,7 @@ def listar_filiais_paginadas(
     busca: str | None = None,
     ativa: bool | None = None,
 ) -> PaginaResultado[Filial]:
-    stmt = select(Filial)
+    stmt = select(Filial).options(selectinload(Filial.vinculos_catalogo))
 
     if ativa is not None:
         stmt = stmt.where(Filial.ativa.is_(ativa))

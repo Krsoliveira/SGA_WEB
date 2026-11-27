@@ -142,6 +142,17 @@ def listar_catalogo_atividades(
     )
 
 
+def obter_catalogo_atividade(
+    session: Session,
+    *,
+    catalogo_id: int,
+) -> CatalogoAtividadePadrao:
+    item = buscar_catalogo_por_id(session, catalogo_id)
+    if item is None:
+        raise RecursoNaoEncontradoError("Item do catálogo não encontrado.")
+    return item
+
+
 def criar_catalogo_atividade(
     session: Session,
     *,
@@ -220,6 +231,33 @@ def atualizar_catalogo_atividade(
         acao="ATUALIZAR_CATALOGO_ATIVIDADE",
         ator_id=ator.id,
         detalhes={"uuid": str(item.uuid), "campos_alterados": sorted(campos_enviados)},
+    )
+    session.commit()
+    session.refresh(item)
+    return item
+
+
+def desativar_catalogo_atividade(
+    session: Session,
+    *,
+    ator: Usuario,
+    catalogo_id: int,
+) -> CatalogoAtividadePadrao:
+    _exigir_gestor_organizacional(ator)
+
+    item = buscar_catalogo_por_id(session, catalogo_id)
+    if item is None:
+        raise RecursoNaoEncontradoError("Item do catálogo não encontrado.")
+
+    item.ativa = False
+    session.flush()
+    registrar_trilha_auditoria(
+        session,
+        entidade="CatalogoAtividadePadrao",
+        entidade_id=item.id,
+        acao="DESATIVAR_CATALOGO_ATIVIDADE",
+        ator_id=ator.id,
+        detalhes={"uuid": str(item.uuid), "titulo": item.titulo, "ativa": False},
     )
     session.commit()
     session.refresh(item)
