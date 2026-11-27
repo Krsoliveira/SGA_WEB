@@ -11,6 +11,7 @@ from app.schemas.usuarios import UsuarioAdminUpdateRequest, UsuarioCreateRequest
 from app.services.usuarios_service import (
     atualizar_usuario_admin,
     criar_usuario,
+    desativar_usuario_admin,
     listar_usuarios,
     obter_usuario_detalhe,
 )
@@ -75,3 +76,17 @@ def patch_usuario(
         dados=dados,
     )
     return UsuarioOutput.model_validate(atualizado)
+
+
+@router.delete("/{usuario_id}", response_model=UsuarioOutput)
+def delete_usuario(
+    usuario_id: Annotated[int, Path(gt=0)],
+    usuario_atual: AdminUserDep,
+    session: DbSessionDep,
+) -> UsuarioOutput:
+    desativado = desativar_usuario_admin(
+        session,
+        ator=usuario_atual,
+        usuario_id=usuario_id,
+    )
+    return UsuarioOutput.model_validate(desativado)

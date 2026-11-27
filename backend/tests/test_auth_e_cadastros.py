@@ -712,6 +712,197 @@ def test_filiais_e_categorias_autorizacao_paginacao_e_busca_literal_segura(
     assert lista_cat.json()["total"] == 1
 
 
+def test_ca01_delete_usuario_desativa_e_bloqueia_auto_desativacao(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    admin = _criar_usuario_fixture(
+        db_session,
+        codigo="ADM-501",
+        username="admin.delete",
+        nome_completo="Admin Delete",
+        senha="SenhaForte123",
+        role=Role.ADMIN,
+    )
+    gerente = _criar_usuario_fixture(
+        db_session,
+        codigo="MGR-501",
+        username="gerente.delete",
+        nome_completo="Gerente Delete",
+        senha="SenhaForte123",
+        role=Role.MANAGER,
+    )
+    auditor = _criar_usuario_fixture(
+        db_session,
+        codigo="AUD-501",
+        username="auditor.delete",
+        nome_completo="Auditor Delete",
+        senha="SenhaForte123",
+        role=Role.AUDITOR,
+    )
+    h_admin = _headers_auth(admin, test_settings)
+    h_gerente = _headers_auth(gerente, test_settings)
+
+    # MANAGER recebe 403 ao tentar DELETE em usuário
+    assert api_client.delete(f"/api/v1/usuarios/{auditor.id}", headers=h_gerente).status_code == 403
+
+    # ADMIN não pode desativar a si mesmo (422)
+    resp_self = api_client.delete(f"/api/v1/usuarios/{admin.id}", headers=h_admin)
+    assert resp_self.status_code == 422
+
+    # ADMIN desativa colaborador com sucesso via DELETE (desativação lógica)
+    resp_del = api_client.delete(f"/api/v1/usuarios/{auditor.id}", headers=h_admin)
+    assert resp_del.status_code == 200
+    assert resp_del.json()["ativo"] is False
+
+    # Usuário inexistente -> 404
+    assert api_client.delete("/api/v1/usuarios/999999", headers=h_admin).status_code == 404
+
+
+def test_ca02_crud_rest_catalogo_get_detalhe_e_delete_desativacao(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    gerente = _criar_usuario_fixture(
+        db_session,
+        codigo="MGR-502",
+        username="gerente.catalogo",
+        nome_completo="Gerente Catálogo",
+        senha="SenhaForte123",
+        role=Role.MANAGER,
+    )
+    auditor = _criar_usuario_fixture(
+        db_session,
+        codigo="AUD-502",
+        username="auditor.catalogo",
+        nome_completo="Auditor Catálogo",
+        senha="SenhaForte123",
+        role=Role.AUDITOR,
+    )
+    h_gerente = _headers_auth(gerente, test_settings)
+    h_auditor = _headers_auth(auditor, test_settings)
+
+    tipo_resp = api_client.post(
+        "/api/v1/tipos-negocio",
+        headers=h_gerente,
+        json={"codigo": "LOG", "nome": "Logística"},
+    )
+    assert tipo_resp.status_code == 201
+    tipo_id = tipo_resp.json()["id"]
+
+    criado_resp = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=h_gerente,
+        json={
+            "tipo_negocio_id": tipo_id,
+            "titulo": "Conferência de doca",
+            "descricao": "Validar lacres dos caminhões",
+            "peso": "2.5",
+        },
+    )
+    assert criado_resp.status_code == 201
+    cat_id = criado_resp.json()["id"]
+
+    # GET unitário
+    det_resp = api_client.get(
+        f"/api/v1/catalogo-atividades-padrao/{cat_id}",
+        headers=h_auditor,
+    )
+    assert det_resp.status_code == 200
+    assert det_resp.json()["titulo"] == "Conferência de doca"
+    assert (
+        api_client.get("/api/v1/catalogo-atividades-padrao/999999", headers=h_auditor).status_code
+        == 404
+    )
+
+    # AUDITOR recebe 403 no DELETE
+    assert (
+        api_client.delete(
+            f"/api/v1/catalogo-atividades-padrao/{cat_id}",
+            headers=h_auditor,
+        ).status_code
+        == 403
+    )
+
+    # MANAGER desativa via DELETE -> ativa: false
+    del_resp = api_client.delete(
+        f"/api/v1/catalogo-atividades-padrao/{cat_id}",
+        headers=h_gerente,
+    )
+    assert del_resp.status_code == 200
+    assert del_resp.json()["ativa"] is False
+
+
+def test_ca03_crud_rest_filial_get_patch_pacote_e_delete_desativacao(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    gerente = _criar_usuario_fixture(
+        db_session,
+        codigo="MGR-503",
+        username="gerente.filial.crud",
+        nome_completo="Gerente Filial CRUD",
+        senha="SenhaForte123",
+        role=Role.MANAGER,
+    )
+    h_gerente = _headers_auth(gerente, test_settings)
+
+    tipo_resp = api_client.post(
+        "/api/v1/tipos-negocio",
+        headers=h_gerente,
+        json={"codigo": "FARMA", "nome": "Farmácia"},
+    )
+    assert tipo_resp.status_code == 201
+    tipo_id = tipo_resp.json()["id"]
+
+    at1 = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=h_gerente,
+        json={"tipo_negocio_id": tipo_id, "titulo": "Controle de psicotrópicos"},
+    ).json()["id"]
+    at2 = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=h_gerente,
+        json={"tipo_negocio_id": tipo_id, "titulo": "Temperatura de geladeira"},
+    ).json()["id"]
+
+    filial_resp = api_client.post(
+        "/api/v1/filiais",
+        headers=h_gerente,
+        json={
+            "nome": "Filial Centro Farma",
+            "cidade": "Londrina",
+            "tipo_negocio_id": tipo_id,
+            "catalogo_padrao_ids": [at1],
+        },
+    )
+    assert filial_resp.status_code == 201
+    filial_id = filial_resp.json()["id"]
+    assert filial_resp.json()["catalogo_padrao_ids"] == [at1]
+
+    # GET unitário retorna catalogo_padrao_ids
+    get_resp = api_client.get(f"/api/v1/filiais/{filial_id}", headers=h_gerente)
+    assert get_resp.status_code == 200
+    assert get_resp.json()["catalogo_padrao_ids"] == [at1]
+
+    # PATCH atualiza pacote catalogo_padrao_ids para [at1, at2]
+    patch_resp = api_client.patch(
+        f"/api/v1/filiais/{filial_id}",
+        headers=h_gerente,
+        json={"nome": "Filial Centro Farma II", "catalogo_padrao_ids": [at1, at2]},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["catalogo_padrao_ids"] == [at1, at2]
+
+    # DELETE desativa filial logicamente
+    del_resp = api_client.delete(f"/api/v1/filiais/{filial_id}", headers=h_gerente)
+    assert del_resp.status_code == 200
+    assert del_resp.json()["ativa"] is False
+
+
 def test_cli_seed_admin_idempotente_e_exige_variaveis_de_ambiente(
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,

@@ -77,6 +77,17 @@ def listar_filiais(
     )
 
 
+def obter_filial(
+    session: Session,
+    *,
+    filial_id: int,
+) -> Filial:
+    filial = buscar_filial_por_id(session, filial_id)
+    if filial is None:
+        raise RecursoNaoEncontradoError("Filial não encontrada.")
+    return filial
+
+
 def criar_filial(
     session: Session,
     *,
@@ -155,6 +166,30 @@ def atualizar_filial(
     ):
         raise ConflitoDeEstadoError("Já existe outra filial cadastrada com este nome.")
 
+    tipo_negocio_alvo_id = filial.tipo_negocio_id
+    if "tipo_negocio_id" in campos_enviados and dados.tipo_negocio_id is not None:
+        tipo_negocio = buscar_tipo_negocio_por_id(session, dados.tipo_negocio_id)
+        if tipo_negocio is None:
+            raise RecursoNaoEncontradoError("Tipo de negócio informado não encontrado.")
+        if not tipo_negocio.ativa:
+            raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
+        tipo_negocio_alvo_id = tipo_negocio.id
+
+    novos_catalogo_ids: list[int] | None = None
+    if "catalogo_padrao_ids" in campos_enviados and dados.catalogo_padrao_ids is not None:
+        _validar_catalogo_padrao_ids(
+            session,
+            tipo_negocio_id=tipo_negocio_alvo_id,
+            catalogo_ids=dados.catalogo_padrao_ids,
+        )
+        novos_catalogo_ids = list(dict.fromkeys(dados.catalogo_padrao_ids))
+    elif tipo_negocio_alvo_id != filial.tipo_negocio_id:
+        _validar_catalogo_padrao_ids(
+            session,
+            tipo_negocio_id=tipo_negocio_alvo_id,
+            catalogo_ids=filial.catalogo_padrao_ids,
+        )
+
     if "nome" in campos_enviados and dados.nome is not None:
         filial.nome = dados.nome
     if "cidade" in campos_enviados and dados.cidade is not None:
@@ -162,12 +197,13 @@ def atualizar_filial(
     if "ativa" in campos_enviados and dados.ativa is not None:
         filial.ativa = dados.ativa
     if "tipo_negocio_id" in campos_enviados and dados.tipo_negocio_id is not None:
-        tipo_negocio = buscar_tipo_negocio_por_id(session, dados.tipo_negocio_id)
-        if tipo_negocio is None:
-            raise RecursoNaoEncontradoError("Tipo de negócio informado não encontrado.")
-        if not tipo_negocio.ativa:
-            raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
-        filial.tipo_negocio_id = tipo_negocio.id
+        filial.tipo_negocio_id = tipo_negocio_alvo_id
+    if novos_catalogo_ids is not None:
+        substituir_vinculos_filial_catalogo(
+            session,
+            filial_id=filial.id,
+            catalogo_ids=novos_catalogo_ids,
+        )
 
     session.flush()
     registrar_trilha_auditoria(
@@ -177,6 +213,34 @@ def atualizar_filial(
         acao="ATUALIZAR_FILIAL",
         ator_id=ator.id,
         detalhes={"campos_alterados": sorted(campos_enviados)},
+    )
+    session.commit()
+    session.expire(filial, ["vinculos_catalogo"])
+    session.refresh(filial)
+    return filial
+
+
+def desativar_filial(
+    session: Session,
+    *,
+    ator: Usuario,
+    filial_id: int,
+) -> Filial:
+    _exigir_gestor_organizacional(ator)
+
+    filial = buscar_filial_por_id(session, filial_id)
+    if filial is None:
+        raise RecursoNaoEncontradoError("Filial não encontrada.")
+
+    filial.ativa = False
+    session.flush()
+    registrar_trilha_auditoria(
+        session,
+        entidade="Filial",
+        entidade_id=filial.id,
+        acao="DESATIVAR_FILIAL",
+        ator_id=ator.id,
+        detalhes={"codigo": filial.codigo, "nome": filial.nome, "ativa": False},
     )
     session.commit()
     session.refresh(filial)
