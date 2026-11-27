@@ -10,6 +10,7 @@
 | [auditoria-backend-arquitetura-seguranca.md](./auditoria-backend-arquitetura-seguranca.md) | Auditoria SOLID/REST/auth/DevSecOps e fases R0–R5 |
 | [matriz-autorizacao-api.md](./matriz-autorizacao-api.md) | Papéis exigidos na borda HTTP (R1) |
 | [migracoes-flyway.md](./migracoes-flyway.md) | Regras Flyway: nomenclatura, CI, cutover Alembic |
+| [planejamento-pendencias.md](./planejamento-pendencias.md) | Progresso recente, issues abertas, roteiro de teste e próximos passos |
 | [paridade-legado-api-frontend.md](./paridade-legado-api-frontend.md) | Mapa Flask × API × React (paridade e roadmap)                        |
 | [especificacao-metricas-plano-acao-comparativo.md](./especificacao-metricas-plano-acao-comparativo.md) | Plano de ação, nota 0–5, comparativo por UUID e roadmap |
 | [processo-entrega.md](./processo-entrega.md)                         | Issues, branches, PR, CI, definição de pronto, autoria               |
