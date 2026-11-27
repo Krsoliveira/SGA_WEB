@@ -114,6 +114,15 @@ class Filial(Base):
 
     tipo_negocio: Mapped["TipoNegocio"] = relationship("TipoNegocio", back_populates="filiais")
     auditorias: Mapped[list["Auditoria"]] = relationship("Auditoria", back_populates="filial")
+    vinculos_catalogo: Mapped[list["FilialCatalogoPadrao"]] = relationship(
+        "FilialCatalogoPadrao",
+        order_by="FilialCatalogoPadrao.catalogo_atividade_id",
+        cascade="all, delete-orphan",
+    )
+
+    @property
+    def catalogo_padrao_ids(self) -> list[int]:
+        return [vinculo.catalogo_atividade_id for vinculo in self.vinculos_catalogo]
 
 
 class CatalogoAtividadePadrao(Base):
