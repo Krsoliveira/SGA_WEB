@@ -6,6 +6,7 @@ import { CatalogoAtividadesPage } from '../pages/admin/CatalogoAtividadesPage'
 import { CategoriasPage } from '../pages/admin/CategoriasPage'
 import { FiliaisPage } from '../pages/admin/FiliaisPage'
 import { TiposNegocioPage } from '../pages/admin/TiposNegocioPage'
+import { UsuariosPage } from '../pages/admin/UsuariosPage'
 import { AuditoriaDetalhePage } from '../pages/AuditoriaDetalhePage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
@@ -30,6 +31,7 @@ export function AppRouter() {
           <Route path="/admin/categorias" element={<CategoriasPage />} />
           <Route path="/admin/tipos-negocio" element={<TiposNegocioPage />} />
           <Route path="/admin/catalogo-atividades" element={<CatalogoAtividadesPage />} />
+          <Route path="/admin/usuarios" element={<UsuariosPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

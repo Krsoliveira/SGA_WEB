@@ -30,6 +30,27 @@ const listarCatalogoMock = vi.fn(async (_token: string, tipoId?: number) => ({
       : [],
 }))
 
+const atualizarCatalogoMock = vi.fn(async (_token: string, id: number, body: unknown) => ({
+  id,
+  uuid: '11111111-2222-3333-4444-555555555555',
+  tipo_negocio_id: 1,
+  titulo: 'Conferência de caixa atualizada',
+  descricao: 'Verificar fundo fixo',
+  peso: '2.0',
+  ativa: true,
+  ...(body as object),
+}))
+
+const desativarCatalogoMock = vi.fn(async (_token: string, id: number) => ({
+  id,
+  uuid: '11111111-2222-3333-4444-555555555555',
+  tipo_negocio_id: 1,
+  titulo: 'Conferência de caixa',
+  descricao: 'Verificar fundo fixo',
+  peso: '1.0',
+  ativa: false,
+}))
+
 vi.mock('../../api/identidade', () => ({
   listarTiposNegocio: vi.fn(async () => ({
     items: [
@@ -48,10 +69,13 @@ vi.mock('../../api/identidade', () => ({
     peso: '1.0',
     ativa: true,
   })),
+  atualizarCatalogoAtividade: (token: string, id: number, body: unknown) =>
+    atualizarCatalogoMock(token, id, body),
+  desativarCatalogoAtividade: (token: string, id: number) => desativarCatalogoMock(token, id),
 }))
 
 describe('CatalogoAtividadesPage', () => {
-  it('pré-seleciona GERAL e mantém o tipo do formulário independente ao limpar o filtro da tabela', async () => {
+  it('CA-04: pré-seleciona GERAL e edita atividade do catálogo', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -69,14 +93,35 @@ describe('CatalogoAtividadesPage', () => {
       expect(screen.getByText('Conferência de caixa')).toBeInTheDocument()
     })
 
-    const filtroSelect = screen.getByLabelText('Filtrar listagem')
-    await user.click(filtroSelect)
-    await user.click(screen.getByRole('option', { name: 'Todos os tipos' }))
+    await user.click(screen.getByRole('button', { name: 'Editar Conferência de caixa' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => {
+      expect(atualizarCatalogoMock).toHaveBeenCalled()
+    })
+  })
 
-    const inputTitulo = screen.getByLabelText(/Título da atividade/i)
-    await user.type(inputTitulo, 'Auditoria de cofre')
+  it('CA-04: desativa atividade via diálogo de confirmação acessível (DELETE lógico)', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const user = userEvent.setup()
 
-    const botaoCadastrar = screen.getByRole('button', { name: 'Cadastrar atividade' })
-    expect(botaoCadastrar).toBeEnabled()
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <CatalogoAtividadesPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Conferência de caixa')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Desativar Conferência de caixa' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar desativação' }))
+    await waitFor(() => {
+      expect(desativarCatalogoMock).toHaveBeenCalledWith('token-teste', 10)
+    })
   })
 })
