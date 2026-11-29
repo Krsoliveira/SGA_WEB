@@ -81,6 +81,19 @@ jobs:
         timeout-minutes: 5
         run: pip-audit --skip-editable --desc on
 
+      - name: Gerar SBOM CycloneDX do Backend
+        run: |
+          mkdir -p artifacts/sbom
+          pip-audit --skip-editable --format cyclonedx-json --output artifacts/sbom/sbom-backend.cdx.json
+
+      - name: Publicar SBOM CycloneDX do Backend
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-backend-cyclonedx
+          path: artifacts/sbom/sbom-backend.cdx.json
+          retention-days: 30
+          if-no-files-found: error
+
   backend-postgres-testes:
     name: Flyway e Testes Reais (Python ${{ matrix.python-version }} + PostgreSQL 17)
     needs: qualidade-e-seguranca
@@ -187,6 +200,20 @@ jobs:
         working-directory: frontend
         run: npm audit --audit-level=high
 
+      - name: Gerar SBOM CycloneDX do Frontend
+        working-directory: frontend
+        run: |
+          mkdir -p ../artifacts/sbom
+          npx --yes @cyclonedx/cyclonedx-npm --omit dev --output-format JSON --output-file ../artifacts/sbom/sbom-frontend.cdx.json
+
+      - name: Publicar SBOM CycloneDX do Frontend
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-frontend-cyclonedx
+          path: artifacts/sbom/sbom-frontend.cdx.json
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Testes de componentes (Vitest)
         working-directory: frontend
         run: npm test -- --run
@@ -194,3 +221,33 @@ jobs:
       - name: Build de produção (Vite)
         working-directory: frontend
         run: npm run build
+
+  docker-build-check:
+    name: Validação de Imagens Docker (Multi-Stage Non-Root)
+    needs: [qualidade-e-seguranca, frontend-qualidade]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Build da imagem Docker do Backend
+        run: docker build --file backend/Dockerfile --tag sga-backend:ci ./backend
+
+      - name: Build da imagem Docker do Frontend
+        run: docker build --file frontend/Dockerfile --tag sga-frontend:ci ./frontend
+
+      - name: Verificar execução com usuário não-root nos containers
+        run: |
+          set -euo pipefail
+          BACKEND_UID="$(docker run --rm --entrypoint id sga-backend:ci -u)"
+          FRONTEND_UID="$(docker run --rm --entrypoint id sga-frontend:ci -u)"
+          echo "UID Backend: ${BACKEND_UID} | UID Frontend: ${FRONTEND_UID}"
+          if [ "${BACKEND_UID}" = "0" ]; then
+            echo "Erro: container sga-backend:ci está executando como root (UID 0)."
+            exit 1
+          fi
+          if [ "${FRONTEND_UID}" = "0" ]; then
+            echo "Erro: container sga-frontend:ci está executando como root (UID 0)."
+            exit 1
+          fi

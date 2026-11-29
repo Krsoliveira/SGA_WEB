@@ -24,6 +24,7 @@ storage/
 node_modules/
 frontend/dist/
 coverage/
+artifacts/
 
 # Anotações pessoais (não versionar)
 Arquivo com anotações.txt
