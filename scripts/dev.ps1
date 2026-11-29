@@ -1,8 +1,9 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 [CmdletBinding()]
 param(
     [switch]$SeedAdmin,
     [switch]$SkipDocker,
+    [switch]$CleanUploads,
     [switch]$InPlace,
     [ValidateSet('api', 'front')]
     [string]$Servico = 'api'
@@ -10,8 +11,14 @@ param(
 
 $Raiz = Split-Path $PSScriptRoot -Parent
 if (-not $SkipDocker) {
-    $devUpArgs = @()
-    if ($SeedAdmin) { $devUpArgs += '-SeedAdmin' }
+    $devUpArgs = @{}
+    if ($SeedAdmin) { $devUpArgs['SeedAdmin'] = $true }
+    if ($CleanUploads) { $devUpArgs['CleanUploads'] = $true }
+    & (Join-Path $PSScriptRoot 'dev-up.ps1') @devUpArgs
+} elseif ($SeedAdmin -or $CleanUploads) {
+    $devUpArgs = @{ SkipDocker = $true }
+    if ($SeedAdmin) { $devUpArgs['SeedAdmin'] = $true }
+    if ($CleanUploads) { $devUpArgs['CleanUploads'] = $true }
     & (Join-Path $PSScriptRoot 'dev-up.ps1') @devUpArgs
 }
 

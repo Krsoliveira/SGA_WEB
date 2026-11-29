@@ -1,6 +1,6 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$SeedAdmin, [switch]$SkipDocker)
+param([switch]$SeedAdmin, [switch]$SkipDocker, [switch]$CleanUploads)
 
 $ErrorActionPreference = 'Stop'
 $Raiz = Split-Path $PSScriptRoot -Parent
@@ -23,7 +23,22 @@ if (-not (Test-Path '.env')) {
 }
 
 Import-DotEnv (Join-Path $Raiz '.env')
-docker compose up -d --wait
+
+if ($CleanUploads) {
+    $uploadDirs = @('storage\uploads', 'uploads', 'backend\storage\uploads')
+    foreach ($relDir in $uploadDirs) {
+        $dirPath = Join-Path $Raiz $relDir
+        if (Test-Path $dirPath) {
+            Get-ChildItem -Path $dirPath -File -Force |
+                Where-Object { $_.Name -ne '.gitkeep' } |
+                Remove-Item -Force
+        }
+    }
+}
+
+if (-not $SkipDocker) {
+    docker compose up -d --wait
+}
 
 $py = Join-Path $Raiz 'backend\.venv\Scripts\python.exe'
 $pip = Join-Path $Raiz 'backend\.venv\Scripts\pip.exe'
@@ -34,7 +49,10 @@ if (-not (Test-Path $py)) {
     Pop-Location
 }
 
-& (Join-Path $Raiz 'scripts\flyway-migrate.ps1')
+if (-not $SkipDocker) {
+    & (Join-Path $Raiz 'scripts\flyway-migrate.ps1')
+}
+
 Push-Location (Join-Path $Raiz 'backend')
 if ($SeedAdmin) { & $py -m app.cli seed-admin }
 Pop-Location
