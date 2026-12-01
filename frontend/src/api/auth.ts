@@ -6,3 +6,8 @@ export const login = (identificador: string, senha: string) =>
 
 export const fetchPerfil = (token: string) =>
   apiRequest<UsuarioOutput>('/perfil', { token })
+
+export const alterarPropriaSenha = (
+  token: string,
+  body: { senha_atual: string; nova_senha: string },
+) => apiRequest<void>('/perfil/senha', { method: 'PATCH', token, body })

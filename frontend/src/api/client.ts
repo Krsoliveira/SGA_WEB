@@ -37,5 +37,8 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
     }
     throw new ApiError(res.status, problem)
   }
+  if (res.status === 204 || res.headers.get('content-length') === '0') {
+    return undefined as T
+  }
   return (await res.json()) as T
 }
