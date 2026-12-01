@@ -11,6 +11,7 @@ import { obterAuditoria } from '../api/auditorias'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
 import { AtividadesAuditoriaSection } from '../components/auditoria/AtividadesAuditoriaSection'
+import { CapaEquipeSection } from '../components/auditoria/CapaEquipeSection'
 import { IncluirAtividadesCatalogoSection } from '../components/auditoria/IncluirAtividadesCatalogoSection'
 import { NovaAtividadeForm } from '../components/auditoria/NovaAtividadeForm'
 import { ComparativoVisitaSection } from '../components/auditoria/ComparativoVisitaSection'
@@ -111,6 +112,9 @@ export function AuditoriaDetalhePage() {
         )}
       </Paper>
 
+      {token && usuario && (
+        <CapaEquipeSection token={token} auditoria={a} role={usuario.role} />
+      )}
       {token && usuario && (
         <WorkflowAuditoriaSection
           token={token}
