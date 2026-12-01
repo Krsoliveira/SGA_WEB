@@ -161,6 +161,16 @@ class CatalogoAtividadePadrao(Base):
     )
     titulo: Mapped[str] = mapped_column(String(300), nullable=False)
     descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    versao: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    objetivo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    risco: Mapped[str | None] = mapped_column(Text, nullable=True)
+    norma: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    sistema: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    passo_a_passo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    teste_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extensao_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    criterio_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    observacao_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
     peso: Mapped[Decimal] = mapped_column(Numeric(6, 3), default=Decimal("1.0"), nullable=False)
     ativa: Mapped[bool] = mapped_column(Boolean, default=True, index=True, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(
@@ -178,6 +188,52 @@ class CatalogoAtividadePadrao(Base):
         "CatalogoAtividadePesoHistorico",
         back_populates="catalogo_atividade",
     )
+    historico_versoes: Mapped[list["CatalogoAtividadeVersao"]] = relationship(
+        "CatalogoAtividadeVersao",
+        back_populates="catalogo_atividade",
+        cascade="all, delete-orphan",
+    )
+
+
+class CatalogoAtividadeVersao(Base):
+    """Snapshot imutável de versões anteriores de um item do catálogo (PTA)."""
+
+    __tablename__ = "catalogo_atividade_versoes"
+    __table_args__ = (
+        UniqueConstraint("catalogo_atividade_id", "versao", name="uq_cat_versao_unica"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    catalogo_atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("catalogo_atividades_padrao.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    versao: Mapped[int] = mapped_column(Integer, nullable=False)
+    titulo: Mapped[str] = mapped_column(String(300), nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    objetivo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    risco: Mapped[str | None] = mapped_column(Text, nullable=True)
+    norma: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    sistema: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    passo_a_passo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    teste_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extensao_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    criterio_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    observacao_modelo: Mapped[str | None] = mapped_column(Text, nullable=True)
+    alterado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    alterado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    catalogo_atividade: Mapped["CatalogoAtividadePadrao"] = relationship(
+        "CatalogoAtividadePadrao",
+        back_populates="historico_versoes",
+    )
+    alterado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[alterado_por_id])
 
 
 class CatalogoAtividadePesoHistorico(Base):

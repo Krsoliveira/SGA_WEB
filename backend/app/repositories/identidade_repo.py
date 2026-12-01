@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models.entities import (
     CatalogoAtividadePadrao,
     CatalogoAtividadePesoHistorico,
+    CatalogoAtividadeVersao,
     TipoNegocio,
 )
 from app.repositories.query_utils import (
@@ -126,6 +127,24 @@ def listar_historico_peso_paginado(
         .order_by(
             CatalogoAtividadePesoHistorico.alterado_em.desc(),
             CatalogoAtividadePesoHistorico.id.desc(),
+        )
+    )
+    return paginar_consulta(session, stmt, page=page, size=size)
+
+
+def listar_versoes_catalogo_paginado(
+    session: Session,
+    *,
+    catalogo_id: int,
+    page: int = 1,
+    size: int = DEFAULT_PAGE_SIZE,
+) -> PaginaResultado[CatalogoAtividadeVersao]:
+    stmt = (
+        select(CatalogoAtividadeVersao)
+        .where(CatalogoAtividadeVersao.catalogo_atividade_id == catalogo_id)
+        .order_by(
+            CatalogoAtividadeVersao.versao.desc(),
+            CatalogoAtividadeVersao.id.desc(),
         )
     )
     return paginar_consulta(session, stmt, page=page, size=size)
