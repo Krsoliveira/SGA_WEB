@@ -14,6 +14,10 @@ class CatalogoAtividadeAbertura:
     titulo: str
     descricao: str | None
     peso: Decimal
+    teste_modelo: str | None = None
+    extensao_modelo: str | None = None
+    criterio_modelo: str | None = None
+    observacao_modelo: str | None = None
 
 
 def atividade_eh_avulsa(

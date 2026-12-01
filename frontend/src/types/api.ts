@@ -142,14 +142,59 @@ export interface PlanoAcaoOutput {
   responsavel: string | null
 }
 
+export interface ColaboradorEquipeOutput {
+  id: number
+  codigo: string
+  nome_completo: string
+  cargo_funcional: string | null
+}
+
 export interface AtividadeAuditoria {
   id: number
   atividade_desc: string
   situacao: SituacaoAtividade
   catalogo_atividade_uuid: string | null
   nao_realizada_nesta_visita: boolean
+  testes_realizados?: string | null
+  extensao_exames?: string | null
+  criterio_amostragem?: string | null
+  periodo_abrangido?: string | null
+  periodo_inicio?: string | null
+  periodo_fim?: string | null
+  horas_gastas?: string | number | null
+  observacao_resumo?: string | null
   nao_conformidade: string | null
   recomendacao: string | null
+}
+
+export type AtividadeOutput = AtividadeAuditoria
+
+export interface VisitaAnteriorAtividadeOutput {
+  auditoria_id: number
+  codigo_relatorio: string
+  data_inicio: string
+  data_final?: string | null
+  status?: StatusAuditoria
+  situacao: SituacaoAtividade
+  nao_realizada_nesta_visita?: boolean
+  testes_realizados?: string | null
+  extensao_exames?: string | null
+  criterio_amostragem?: string | null
+  periodo_abrangido?: string | null
+  periodo_inicio?: string | null
+  periodo_fim?: string | null
+  horas_gastas?: string | number | null
+  observacao_resumo?: string | null
+  nao_conformidade?: string | null
+  recomendacao?: string | null
+}
+
+export interface HistoricoVisitasAtividadeOutput {
+  atividade_id: number
+  catalogo_atividade_uuid: string | null
+  visitas?: VisitaAnteriorAtividadeOutput[]
+  ultima_visita?: VisitaAnteriorAtividadeOutput | null
+  penultima_visita?: VisitaAnteriorAtividadeOutput | null
 }
 
 export interface ItemComparativoVisita {
@@ -176,10 +221,19 @@ export interface PlanoAcaoUpdateBody {
 }
 
 export interface AtividadeUpdateBody {
+  atividade_desc?: string
+  testes_realizados?: string | null
+  extensao_exames?: string | null
+  criterio_amostragem?: string | null
+  periodo_abrangido?: string | null
+  periodo_inicio?: string | null
+  periodo_fim?: string | null
+  horas_gastas?: number | string | null
+  observacao_resumo?: string | null
   situacao?: SituacaoAtividade
   nao_realizada_nesta_visita?: boolean
-  nao_conformidade?: string
-  recomendacao?: string
+  nao_conformidade?: string | null
+  recomendacao?: string | null
 }
 
 export interface AtividadeCatalogoIncluirBody {
@@ -189,11 +243,17 @@ export interface AtividadeCatalogoIncluirBody {
 
 export interface AtividadeCreateBody {
   atividade_desc: string
-  testes_realizados?: string
-  observacao_resumo?: string
+  testes_realizados?: string | null
+  extensao_exames?: string | null
+  criterio_amostragem?: string | null
+  periodo_abrangido?: string | null
+  periodo_inicio?: string | null
+  periodo_fim?: string | null
+  horas_gastas?: number | string | null
+  observacao_resumo?: string | null
+  nao_conformidade?: string | null
+  recomendacao?: string | null
   situacao?: SituacaoAtividade
-  periodo_inicio?: string
-  periodo_fim?: string
 }
 
 export interface AuditoriaResumo {
@@ -218,12 +278,25 @@ export interface AuditoriaDetalhe extends AuditoriaResumo {
   aprovado_por_id: number | null
   notas_revisao: string | null
   contexto_apresentacao: string | null
+  texto_introdutorio?: string | null
+  sugestoes_orientacoes?: string | null
+  equipe_participante?: ColaboradorEquipeOutput[]
   nota_calculo_detalhe: Record<string, unknown> | null
   plano_acao: PlanoAcaoOutput
   atualizado_em: string
   concluido_em: string | null
   atividades: AtividadeAuditoria[]
   anexos: { id: number; nome_original: string }[]
+}
+
+export type AuditoriaDetalheOutput = AuditoriaDetalhe
+
+export interface AuditoriaUpdateBody {
+  data_inicio?: string | null
+  data_final?: string | null
+  texto_introdutorio?: string | null
+  sugestoes_orientacoes?: string | null
+  equipe_participante_ids?: number[]
 }
 
 export interface AuditoriaCreateBody {

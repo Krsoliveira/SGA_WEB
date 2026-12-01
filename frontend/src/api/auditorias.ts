@@ -6,9 +6,11 @@ import type {
   AuditoriaCreateBody,
   AuditoriaDetalhe,
   AuditoriaResumo,
+  AuditoriaUpdateBody,
   CatalogoAtividadePadraoOutput,
   ComparativoVisitaOutput,
   DashboardResumo,
+  HistoricoVisitasAtividadeOutput,
   PaginaResponse,
   PlanoAcaoUpdateBody,
 } from '../types/api'
@@ -27,6 +29,17 @@ export const obterAuditoria = (token: string, auditoriaId: number) =>
 
 export const criarAuditoria = (token: string, body: AuditoriaCreateBody) =>
   apiRequest<AuditoriaDetalhe>('/auditorias', { method: 'POST', token, body })
+
+export const atualizarAuditoria = (
+  token: string,
+  auditoriaId: number,
+  body: AuditoriaUpdateBody,
+) =>
+  apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}`, {
+    method: 'PATCH',
+    token,
+    body,
+  })
 
 export const obterComparativoVisita = (token: string, auditoriaId: number) =>
   apiRequest<ComparativoVisitaOutput>(`/auditorias/${auditoriaId}/comparativo-visita`, { token })
@@ -72,6 +85,16 @@ export const atualizarAtividade = (
     token,
     body,
   })
+
+export const obterHistoricoVisitasAtividade = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+) =>
+  apiRequest<HistoricoVisitasAtividadeOutput>(
+    `/auditorias/${auditoriaId}/atividades/${atividadeId}/historico-visitas`,
+    { token },
+  )
 
 export const submeterAuditoria = (token: string, auditoriaId: number) =>
   apiRequest<AuditoriaDetalhe>(`/auditorias/${auditoriaId}/submeter`, { method: 'POST', token })

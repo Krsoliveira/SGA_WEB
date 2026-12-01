@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import Any, Literal
+from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
@@ -10,6 +11,7 @@ from app.models.entities import (
     AnexoAuditoria,
     AtividadeAuditoria,
     Auditoria,
+    AuditoriaColaborador,
     SequenciaRelatorioAnual,
 )
 from app.repositories.query_utils import (
@@ -89,10 +91,38 @@ def buscar_auditoria_completa(session: Session, auditoria_id: int) -> Auditoria 
             selectinload(Auditoria.categoria),
             selectinload(Auditoria.filial),
             selectinload(Auditoria.realizado_por),
+            selectinload(Auditoria.vinculos_equipe).selectinload(AuditoriaColaborador.usuario),
         )
         .where(Auditoria.id == auditoria_id)
     )
     return session.scalar(stmt)
+
+
+def listar_historico_visitas_atividade(
+    session: Session,
+    *,
+    filial_id: int,
+    catalogo_atividade_uuid: UUID,
+    excluir_auditoria_id: int,
+    limite: int = 2,
+) -> list[tuple[AtividadeAuditoria, Auditoria]]:
+    """Retorna execuções anteriores do mesmo item de catálogo na mesma unidade."""
+    stmt = (
+        select(AtividadeAuditoria, Auditoria)
+        .join(Auditoria, AtividadeAuditoria.auditoria_id == Auditoria.id)
+        .where(
+            Auditoria.filial_id == filial_id,
+            AtividadeAuditoria.catalogo_atividade_uuid == catalogo_atividade_uuid,
+            Auditoria.id != excluir_auditoria_id,
+        )
+        .order_by(
+            Auditoria.data_inicio.desc(),
+            Auditoria.id.desc(),
+            AtividadeAuditoria.id.desc(),
+        )
+        .limit(limite)
+    )
+    return [(atividade, auditoria) for atividade, auditoria in session.execute(stmt).all()]
 
 
 def buscar_atividade(session: Session, atividade_id: int) -> AtividadeAuditoria | None:

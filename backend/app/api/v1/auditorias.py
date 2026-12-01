@@ -19,6 +19,7 @@ from app.schemas.auditorias import (
     ComparativoVisitaOutput,
     ConcluirAuditoriaRequest,
     DashboardResumoOutput,
+    HistoricoVisitasAtividadeOutput,
     ItemComparativoVisitaOutput,
     PlanoAcaoUpdateRequest,
     RejeitarAuditoriaRequest,
@@ -270,6 +271,24 @@ def post_atividade(
         session, ator=usuario_atual, auditoria_id=auditoria_id, dados=dados
     )
     return montar_detalhe(auditoria)
+
+
+@router.get(
+    "/auditorias/{auditoria_id}/atividades/{atividade_id}/historico-visitas",
+    response_model=HistoricoVisitasAtividadeOutput,
+)
+def get_historico_visitas_atividade(
+    auditoria_id: AuditoriaId,
+    atividade_id: AtividadeId,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> HistoricoVisitasAtividadeOutput:
+    return auditorias_service.obter_historico_visitas_atividade(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        atividade_id=atividade_id,
+    )
 
 
 @router.patch(
