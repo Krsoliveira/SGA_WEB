@@ -14,6 +14,7 @@ import FormGroup from '@mui/material/FormGroup'
 import Link from '@mui/material/Link'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
+import Switch from '@mui/material/Switch'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -35,17 +36,32 @@ import { ApiError } from '../../api/client'
 import { listarCatalogoAtividades, listarTiposNegocio } from '../../api/identidade'
 import { useAuth } from '../../auth/useAuth'
 import { AppShell } from '../../components/AppShell'
-import type { FilialOutput } from '../../types/api'
+import type { FilialCatalogoItem, FilialOutput } from '../../types/api'
 
 type FiltroStatusFilial = 'TODAS' | 'ATIVAS' | 'INATIVAS'
+
+const OPCOES_TRATAMENTO = ['Sr.', 'Sra.', 'Gestor'] as const
+
+const formatarCidadeUf = (cidade: string, uf?: string | null) =>
+  uf?.trim() ? `${cidade} / ${uf.trim().toUpperCase()}` : cidade
+
+const formatarGestor = (nome?: string | null, tratamento?: string | null) => {
+  if (!nome?.trim()) return '—'
+  return tratamento?.trim() ? `${tratamento.trim()} ${nome.trim()}` : nome.trim()
+}
 
 export function FiliaisPage() {
   const { token } = useAuth()
   const queryClient = useQueryClient()
   const [nome, setNome] = useState('')
   const [cidade, setCidade] = useState('')
+  const [uf, setUf] = useState('')
+  const [gestorNome, setGestorNome] = useState('')
+  const [gestorTratamento, setGestorTratamento] = useState('')
+  const [centroCusto, setCentroCusto] = useState('')
   const [tipoId, setTipoId] = useState<number | ''>('')
   const [desmarcados, setDesmarcados] = useState<Set<number>>(new Set())
+  const [opcionais, setOpcionais] = useState<Set<number>>(new Set())
 
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusFilial>('TODAS')
   const [busca, setBusca] = useState('')
@@ -53,8 +69,13 @@ export function FiliaisPage() {
   const [editando, setEditando] = useState<FilialOutput | null>(null)
   const [editNome, setEditNome] = useState('')
   const [editCidade, setEditCidade] = useState('')
+  const [editUf, setEditUf] = useState('')
+  const [editGestorNome, setEditGestorNome] = useState('')
+  const [editGestorTratamento, setEditGestorTratamento] = useState('')
+  const [editCentroCusto, setEditCentroCusto] = useState('')
   const [editTipoId, setEditTipoId] = useState<number | ''>('')
   const [editCatalogoIds, setEditCatalogoIds] = useState<Set<number>>(new Set())
+  const [editOpcionais, setEditOpcionais] = useState<Set<number>>(new Set())
 
   const [desativando, setDesativando] = useState<FilialOutput | null>(null)
 
@@ -105,17 +126,33 @@ export function FiliaisPage() {
   }, [tipoId, catalogoQuery.data, desmarcados])
 
   const criarMutation = useMutation({
-    mutationFn: () =>
-      criarFilial(token!, {
+    mutationFn: () => {
+      const ids = [...catalogoSelecionado]
+      const catalogoItens: FilialCatalogoItem[] = ids.map((id) => ({
+        catalogo_atividade_id: id,
+        obrigatoria: !opcionais.has(id),
+      }))
+      return criarFilial(token!, {
         nome: nome.trim(),
         cidade: cidade.trim(),
+        uf: uf.trim() ? uf.trim().toUpperCase() : null,
+        gestor_nome: gestorNome.trim() || null,
+        gestor_tratamento: gestorTratamento || null,
+        centro_custo: centroCusto.trim() || null,
         tipo_negocio_id: Number(tipoId),
-        catalogo_padrao_ids: [...catalogoSelecionado],
-      }),
+        catalogo_padrao_ids: ids,
+        catalogo_itens: catalogoItens,
+      })
+    },
     onSuccess: () => {
       setNome('')
       setCidade('')
+      setUf('')
+      setGestorNome('')
+      setGestorTratamento('')
+      setCentroCusto('')
       setDesmarcados(new Set())
+      setOpcionais(new Set())
       void queryClient.invalidateQueries({ queryKey: ['filiais'] })
     },
   })
@@ -126,8 +163,13 @@ export function FiliaisPage() {
       body: {
         nome?: string
         cidade?: string
+        uf?: string | null
+        gestor_nome?: string | null
+        gestor_tratamento?: string | null
+        centro_custo?: string | null
         tipo_negocio_id?: number
         catalogo_padrao_ids?: number[]
+        catalogo_itens?: FilialCatalogoItem[]
         ativa?: boolean
       }
     }) => atualizarFilial(token!, params.id, params.body),
@@ -154,8 +196,26 @@ export function FiliaisPage() {
     })
   }
 
+  const toggleObrigatoria = (id: number) => {
+    setOpcionais((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   const toggleCatalogoEdicao = (id: number) => {
     setEditCatalogoIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleObrigatoriaEdicao = (id: number) => {
+    setEditOpcionais((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
@@ -167,8 +227,23 @@ export function FiliaisPage() {
     setEditando(filial)
     setEditNome(filial.nome)
     setEditCidade(filial.cidade)
+    setEditUf(filial.uf ?? '')
+    setEditGestorNome(filial.gestor_nome ?? '')
+    setEditGestorTratamento(filial.gestor_tratamento ?? '')
+    setEditCentroCusto(filial.centro_custo ?? '')
     setEditTipoId(filial.tipo_negocio_id)
-    setEditCatalogoIds(new Set(filial.catalogo_padrao_ids ?? []))
+    const ids =
+      filial.catalogo_itens && filial.catalogo_itens.length > 0
+        ? filial.catalogo_itens.map((i) => i.catalogo_atividade_id)
+        : (filial.catalogo_padrao_ids ?? [])
+    setEditCatalogoIds(new Set(ids))
+    setEditOpcionais(
+      new Set(
+        (filial.catalogo_itens ?? [])
+          .filter((i) => !i.obrigatoria)
+          .map((i) => i.catalogo_atividade_id),
+      ),
+    )
   }
 
   const erro =
@@ -192,9 +267,13 @@ export function FiliaisPage() {
         ? 'Não foi possível desativar a filial.'
         : null
 
+  const ufInvalida = uf.trim().length > 0 && !/^[A-Z]{2}$/.test(uf.trim())
+  const editUfInvalida = editUf.trim().length > 0 && !/^[A-Z]{2}$/.test(editUf.trim())
+
   const podeSalvar =
     nome.trim() &&
     cidade.trim() &&
+    !ufInvalida &&
     tipoId !== '' &&
     catalogoSelecionado.size > 0 &&
     !criarMutation.isPending
@@ -217,7 +296,7 @@ export function FiliaisPage() {
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 240px' },
+            gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr 96px 240px' },
             gap: 2,
             alignItems: 'start',
           }}
@@ -239,6 +318,18 @@ export function FiliaisPage() {
             onChange={(e) => setCidade(e.target.value)}
           />
           <TextField
+            label="UF"
+            size="small"
+            fullWidth
+            value={uf}
+            error={ufInvalida}
+            helperText={ufInvalida ? '2 letras' : undefined}
+            slotProps={{ htmlInput: { maxLength: 2 } }}
+            onChange={(e) =>
+              setUf(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 2))
+            }
+          />
+          <TextField
             select
             label="Tipo de negócio"
             size="small"
@@ -248,6 +339,7 @@ export function FiliaisPage() {
             onChange={(e) => {
               setTipoId(e.target.value === '' ? '' : Number(e.target.value))
               setDesmarcados(new Set())
+              setOpcionais(new Set())
             }}
           >
             {(tiposQuery.data?.items ?? []).map((t) => (
@@ -256,6 +348,45 @@ export function FiliaisPage() {
               </MenuItem>
             ))}
           </TextField>
+        </Box>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '160px 1.2fr 1fr' },
+            gap: 2,
+            mt: 2,
+            alignItems: 'start',
+          }}
+        >
+          <TextField
+            select
+            label="Tratamento"
+            size="small"
+            fullWidth
+            value={gestorTratamento}
+            onChange={(e) => setGestorTratamento(e.target.value)}
+          >
+            <MenuItem value="">Sem tratamento</MenuItem>
+            {OPCOES_TRATAMENTO.map((op) => (
+              <MenuItem key={op} value={op}>
+                {op}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            label="Gestor da unidade"
+            size="small"
+            fullWidth
+            value={gestorNome}
+            onChange={(e) => setGestorNome(e.target.value)}
+          />
+          <TextField
+            label="Centro de custo"
+            size="small"
+            fullWidth
+            value={centroCusto}
+            onChange={(e) => setCentroCusto(e.target.value)}
+          />
         </Box>
         {tipoId !== '' && (
           <Box sx={{ mt: 2 }}>
@@ -273,18 +404,51 @@ export function FiliaisPage() {
               </Alert>
             )}
             <FormGroup>
-              {itensCatalogo.map((item) => (
-                <FormControlLabel
-                  key={item.id}
-                  control={
-                    <Checkbox
-                      checked={catalogoSelecionado.has(item.id)}
-                      onChange={() => toggleCatalogo(item.id)}
+              {itensCatalogo.map((item) => {
+                const selecionada = catalogoSelecionado.has(item.id)
+                const obrigatoria = !opcionais.has(item.id)
+                return (
+                  <Box
+                    key={item.id}
+                    sx={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                    }}
+                  >
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={selecionada}
+                          onChange={() => toggleCatalogo(item.id)}
+                        />
+                      }
+                      label={`${item.titulo} (${item.uuid.slice(0, 8)}…)`}
                     />
-                  }
-                  label={`${item.titulo} (${item.uuid.slice(0, 8)}…)`}
-                />
-              ))}
+                    {selecionada && (
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            size="small"
+                            checked={obrigatoria}
+                            onChange={() => toggleObrigatoria(item.id)}
+                            slotProps={{
+                              input: { 'aria-label': `Obrigatória: ${item.titulo}` },
+                            }}
+                          />
+                        }
+                        label={
+                          <Typography variant="caption" color="text.secondary">
+                            {obrigatoria ? 'Obrigatória' : 'Opcional'}
+                          </Typography>
+                        }
+                      />
+                    )}
+                  </Box>
+                )
+              })}
             </FormGroup>
           </Box>
         )}
@@ -361,7 +525,8 @@ export function FiliaisPage() {
                 <TableRow>
                   <TableCell sx={{ width: 96 }}>Código</TableCell>
                   <TableCell>Nome</TableCell>
-                  <TableCell>Cidade</TableCell>
+                  <TableCell>Cidade / UF</TableCell>
+                  <TableCell>Gestor</TableCell>
                   <TableCell>Tipo de negócio</TableCell>
                   <TableCell sx={{ width: 140 }}>Pacote padrão</TableCell>
                   <TableCell sx={{ width: 110 }}>Status</TableCell>
@@ -373,7 +538,7 @@ export function FiliaisPage() {
               <TableBody>
                 {itensFiliais.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} sx={{ py: 3 }}>
+                    <TableCell colSpan={8} sx={{ py: 3 }}>
                       <Typography variant="body2" color="text.secondary">
                         Nenhuma filial encontrada.
                       </Typography>
@@ -389,7 +554,8 @@ export function FiliaisPage() {
                         {f.codigo}
                       </TableCell>
                       <TableCell>{f.nome}</TableCell>
-                      <TableCell>{f.cidade}</TableCell>
+                      <TableCell>{formatarCidadeUf(f.cidade, f.uf)}</TableCell>
+                      <TableCell>{formatarGestor(f.gestor_nome, f.gestor_tratamento)}</TableCell>
                       <TableCell>
                         {tipo ? `${tipo.codigo} — ${tipo.nome}` : f.tipo_negocio_id}
                       </TableCell>
@@ -467,13 +633,70 @@ export function FiliaisPage() {
             onChange={(e) => setEditNome(e.target.value)}
             sx={{ mt: 1 }}
           />
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 110px' },
+              gap: 2,
+            }}
+          >
+            <TextField
+              label="Cidade"
+              size="small"
+              fullWidth
+              required
+              value={editCidade}
+              onChange={(e) => setEditCidade(e.target.value)}
+            />
+            <TextField
+              label="UF"
+              size="small"
+              fullWidth
+              value={editUf}
+              error={editUfInvalida}
+              helperText={editUfInvalida ? '2 letras' : undefined}
+              slotProps={{ htmlInput: { maxLength: 2 } }}
+              onChange={(e) =>
+                setEditUf(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 2))
+              }
+            />
+          </Box>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '150px 1fr' },
+              gap: 2,
+            }}
+          >
+            <TextField
+              select
+              label="Tratamento"
+              size="small"
+              fullWidth
+              value={editGestorTratamento}
+              onChange={(e) => setEditGestorTratamento(e.target.value)}
+            >
+              <MenuItem value="">Sem tratamento</MenuItem>
+              {OPCOES_TRATAMENTO.map((op) => (
+                <MenuItem key={op} value={op}>
+                  {op}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              label="Gestor da unidade"
+              size="small"
+              fullWidth
+              value={editGestorNome}
+              onChange={(e) => setEditGestorNome(e.target.value)}
+            />
+          </Box>
           <TextField
-            label="Cidade"
+            label="Centro de custo"
             size="small"
             fullWidth
-            required
-            value={editCidade}
-            onChange={(e) => setEditCidade(e.target.value)}
+            value={editCentroCusto}
+            onChange={(e) => setEditCentroCusto(e.target.value)}
           />
           <TextField
             select
@@ -486,6 +709,7 @@ export function FiliaisPage() {
               const novoTipo = e.target.value === '' ? '' : Number(e.target.value)
               setEditTipoId(novoTipo)
               setEditCatalogoIds(new Set())
+              setEditOpcionais(new Set())
             }}
           >
             {(tiposQuery.data?.items ?? []).map((t) => (
@@ -507,18 +731,51 @@ export function FiliaisPage() {
               </Alert>
             ) : (
               <FormGroup>
-                {itensCatalogoEdicao.map((item) => (
-                  <FormControlLabel
-                    key={item.id}
-                    control={
-                      <Checkbox
-                        checked={editCatalogoIds.has(item.id)}
-                        onChange={() => toggleCatalogoEdicao(item.id)}
+                {itensCatalogoEdicao.map((item) => {
+                  const selecionada = editCatalogoIds.has(item.id)
+                  const obrigatoria = !editOpcionais.has(item.id)
+                  return (
+                    <Box
+                      key={item.id}
+                      sx={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                      }}
+                    >
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={selecionada}
+                            onChange={() => toggleCatalogoEdicao(item.id)}
+                          />
+                        }
+                        label={`${item.titulo} (${item.uuid.slice(0, 8)}…)`}
                       />
-                    }
-                    label={`${item.titulo} (${item.uuid.slice(0, 8)}…)`}
-                  />
-                ))}
+                      {selecionada && (
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              size="small"
+                              checked={obrigatoria}
+                              onChange={() => toggleObrigatoriaEdicao(item.id)}
+                              slotProps={{
+                                input: { 'aria-label': `Obrigatória edição: ${item.titulo}` },
+                              }}
+                            />
+                          }
+                          label={
+                            <Typography variant="caption" color="text.secondary">
+                              {obrigatoria ? 'Obrigatória' : 'Opcional'}
+                            </Typography>
+                          }
+                        />
+                      )}
+                    </Box>
+                  )
+                })}
               </FormGroup>
             )}
           </Box>
@@ -531,19 +788,29 @@ export function FiliaisPage() {
             disabled={
               !editNome.trim() ||
               !editCidade.trim() ||
+              editUfInvalida ||
               editTipoId === '' ||
               editCatalogoIds.size === 0 ||
               editarMutation.isPending
             }
             onClick={() => {
               if (!editando) return
+              const ids = [...editCatalogoIds]
               editarMutation.mutate({
                 id: editando.id,
                 body: {
                   nome: editNome.trim(),
                   cidade: editCidade.trim(),
+                  uf: editUf.trim() ? editUf.trim().toUpperCase() : null,
+                  gestor_nome: editGestorNome.trim() || null,
+                  gestor_tratamento: editGestorTratamento || null,
+                  centro_custo: editCentroCusto.trim() || null,
                   tipo_negocio_id: Number(editTipoId),
-                  catalogo_padrao_ids: [...editCatalogoIds],
+                  catalogo_padrao_ids: ids,
+                  catalogo_itens: ids.map((id) => ({
+                    catalogo_atividade_id: id,
+                    obrigatoria: !editOpcionais.has(id),
+                  })),
                 },
               })
             }}

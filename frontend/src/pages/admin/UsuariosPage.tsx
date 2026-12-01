@@ -50,6 +50,8 @@ export function UsuariosPage() {
   const [senha, setSenha] = useState('')
   const [role, setRole] = useState<Role>('AUDITOR')
   const [gerenteId, setGerenteId] = useState<number | ''>('')
+  const [cargoFuncional, setCargoFuncional] = useState('')
+  const [dataAdmissao, setDataAdmissao] = useState('')
 
   const [filtroRole, setFiltroRole] = useState<Role | ''>('')
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusUsuario>('TODOS')
@@ -60,6 +62,8 @@ export function UsuariosPage() {
   const [editUsername, setEditUsername] = useState('')
   const [editRole, setEditRole] = useState<Role>('AUDITOR')
   const [editGerenteId, setEditGerenteId] = useState<number | ''>('')
+  const [editCargoFuncional, setEditCargoFuncional] = useState('')
+  const [editDataAdmissao, setEditDataAdmissao] = useState('')
   const [editNovaSenha, setEditNovaSenha] = useState('')
 
   const [desativando, setDesativando] = useState<UsuarioOutput | null>(null)
@@ -95,6 +99,8 @@ export function UsuariosPage() {
         senha,
         role,
         gerente_id: gerenteId === '' ? null : Number(gerenteId),
+        cargo_funcional: cargoFuncional.trim() || null,
+        data_admissao: dataAdmissao || null,
         ativo: true,
       }),
     onSuccess: () => {
@@ -104,6 +110,8 @@ export function UsuariosPage() {
       setSenha('')
       setRole('AUDITOR')
       setGerenteId('')
+      setCargoFuncional('')
+      setDataAdmissao('')
       void queryClient.invalidateQueries({ queryKey: ['usuarios'] })
     },
   })
@@ -116,6 +124,8 @@ export function UsuariosPage() {
         username?: string
         role?: Role
         gerente_id?: number | null
+        cargo_funcional?: string | null
+        data_admissao?: string | null
         ativo?: boolean
         nova_senha?: string
       }
@@ -141,6 +151,8 @@ export function UsuariosPage() {
     setEditUsername(alvo.username)
     setEditRole(alvo.role)
     setEditGerenteId(alvo.gerente_id ?? '')
+    setEditCargoFuncional(alvo.cargo_funcional ?? '')
+    setEditDataAdmissao(alvo.data_admissao ?? '')
     setEditNovaSenha('')
   }
 
@@ -196,92 +208,115 @@ export function UsuariosPage() {
                 criarMutation.mutate()
               }
             }}
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                md: '150px 1.2fr 1fr 1fr 160px 200px auto',
-              },
-              gap: 2,
-              alignItems: 'start',
-            }}
           >
-            <TextField
-              label="Código funcional"
-              size="small"
-              fullWidth
-              required
-              value={codigo}
-              onChange={(e) => setCodigo(e.target.value)}
-            />
-            <TextField
-              label="Nome completo"
-              size="small"
-              fullWidth
-              required
-              value={nomeCompleto}
-              onChange={(e) => setNomeCompleto(e.target.value)}
-            />
-            <TextField
-              label="Usuário (login)"
-              size="small"
-              fullWidth
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-            <TextField
-              label="Senha inicial"
-              type="password"
-              size="small"
-              fullWidth
-              required
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-            />
-            <TextField
-              select
-              label="Perfil"
-              size="small"
-              fullWidth
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(2, 1fr)',
+                  md: 'repeat(4, 1fr)',
+                },
+                gap: 2,
+                alignItems: 'start',
+              }}
             >
-              <MenuItem value="AUDITOR">Auditor</MenuItem>
-              <MenuItem value="MANAGER">Gestor</MenuItem>
-              <MenuItem value="ADMIN">Administrador</MenuItem>
-            </TextField>
-            <TextField
-              select
-              label="Gestor imediato"
-              size="small"
-              fullWidth
-              value={gerenteId}
-              onChange={(e) =>
-                setGerenteId(e.target.value === '' ? '' : Number(e.target.value))
-              }
-            >
-              <MenuItem value="">Sem gestor direto</MenuItem>
-              {gestoresDisponiveis.map((g) => (
-                <MenuItem key={g.id} value={g.id}>
-                  {g.codigo} — {g.nome_completo}
-                </MenuItem>
-              ))}
-            </TextField>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={
-                !codigo.trim() ||
-                !nomeCompleto.trim() ||
-                !username.trim() ||
-                senha.length < 8 ||
-                criarMutation.isPending
-              }
-              sx={{ height: 40, px: 2.5, whiteSpace: 'nowrap' }}
-            >
-              {criarMutation.isPending ? 'Salvando…' : 'Cadastrar colaborador'}
-            </Button>
+              <TextField
+                label="Código funcional"
+                size="small"
+                fullWidth
+                required
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value)}
+              />
+              <TextField
+                label="Nome completo"
+                size="small"
+                fullWidth
+                required
+                value={nomeCompleto}
+                onChange={(e) => setNomeCompleto(e.target.value)}
+              />
+              <TextField
+                label="Usuário (login)"
+                size="small"
+                fullWidth
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+              <TextField
+                label="Senha inicial"
+                type="password"
+                size="small"
+                fullWidth
+                required
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+              />
+              <TextField
+                select
+                label="Perfil"
+                size="small"
+                fullWidth
+                value={role}
+                onChange={(e) => setRole(e.target.value as Role)}
+              >
+                <MenuItem value="AUDITOR">Auditor</MenuItem>
+                <MenuItem value="MANAGER">Gestor</MenuItem>
+                <MenuItem value="ADMIN">Administrador</MenuItem>
+              </TextField>
+              <TextField
+                select
+                label="Gestor imediato"
+                size="small"
+                fullWidth
+                value={gerenteId}
+                onChange={(e) =>
+                  setGerenteId(e.target.value === '' ? '' : Number(e.target.value))
+                }
+              >
+                <MenuItem value="">Sem gestor direto</MenuItem>
+                {gestoresDisponiveis.map((g) => (
+                  <MenuItem key={g.id} value={g.id}>
+                    {g.codigo} — {g.nome_completo}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Cargo funcional"
+                placeholder="Ex.: Auditor Pleno"
+                size="small"
+                fullWidth
+                value={cargoFuncional}
+                onChange={(e) => setCargoFuncional(e.target.value)}
+              />
+              <TextField
+                label="Data de admissão"
+                type="date"
+                size="small"
+                fullWidth
+                slotProps={{ inputLabel: { shrink: true } }}
+                value={dataAdmissao}
+                onChange={(e) => setDataAdmissao(e.target.value)}
+              />
+            </Box>
+            <Box sx={{ mt: 2 }}>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={
+                  !codigo.trim() ||
+                  !nomeCompleto.trim() ||
+                  !username.trim() ||
+                  senha.length < 8 ||
+                  criarMutation.isPending
+                }
+                sx={{ height: 40, px: 2.5, whiteSpace: 'nowrap' }}
+              >
+                {criarMutation.isPending ? 'Salvando…' : 'Cadastrar colaborador'}
+              </Button>
+            </Box>
           </Box>
           {erroCriar && (
             <Alert severity="error" sx={{ mt: 2 }}>
@@ -363,6 +398,7 @@ export function UsuariosPage() {
                 <TableRow>
                   <TableCell sx={{ width: 130 }}>Código</TableCell>
                   <TableCell>Nome completo</TableCell>
+                  <TableCell>Cargo</TableCell>
                   <TableCell>Usuário</TableCell>
                   <TableCell sx={{ width: 150 }}>Perfil</TableCell>
                   <TableCell sx={{ width: 110 }}>Status</TableCell>
@@ -376,7 +412,7 @@ export function UsuariosPage() {
               <TableBody>
                 {itensUsuarios.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={isAdmin ? 6 : 5} sx={{ py: 3 }}>
+                    <TableCell colSpan={isAdmin ? 7 : 6} sx={{ py: 3 }}>
                       <Typography variant="body2" color="text.secondary">
                         Nenhum colaborador encontrado para os filtros selecionados.
                       </Typography>
@@ -389,6 +425,7 @@ export function UsuariosPage() {
                       {u.codigo}
                     </TableCell>
                     <TableCell>{u.nome_completo}</TableCell>
+                    <TableCell>{u.cargo_funcional?.trim() || '—'}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: 13 }}>
                       {u.username}
                     </TableCell>
@@ -507,6 +544,23 @@ export function UsuariosPage() {
               ))}
           </TextField>
           <TextField
+            label="Cargo funcional"
+            placeholder="Ex.: Auditor Pleno"
+            size="small"
+            fullWidth
+            value={editCargoFuncional}
+            onChange={(e) => setEditCargoFuncional(e.target.value)}
+          />
+          <TextField
+            label="Data de admissão"
+            type="date"
+            size="small"
+            fullWidth
+            slotProps={{ inputLabel: { shrink: true } }}
+            value={editDataAdmissao}
+            onChange={(e) => setEditDataAdmissao(e.target.value)}
+          />
+          <TextField
             label="Redefinir senha (opcional)"
             type="password"
             size="small"
@@ -533,6 +587,8 @@ export function UsuariosPage() {
                   username: editUsername.trim(),
                   role: editRole,
                   gerente_id: editGerenteId === '' ? null : Number(editGerenteId),
+                  cargo_funcional: editCargoFuncional.trim() || null,
+                  data_admissao: editDataAdmissao || null,
                   ...(editNovaSenha ? { nova_senha: editNovaSenha } : {}),
                 },
               })

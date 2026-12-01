@@ -49,6 +49,8 @@ class Usuario(Base):
         index=True,
         nullable=True,
     )
+    cargo_funcional: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    data_admissao: Mapped[date | None] = mapped_column(Date, nullable=True)
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -90,6 +92,7 @@ class FilialCatalogoPadrao(Base):
         ForeignKey("catalogo_atividades_padrao.id", ondelete="CASCADE"),
         primary_key=True,
     )
+    obrigatoria: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -102,6 +105,10 @@ class Filial(Base):
     codigo: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
     nome: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     cidade: Mapped[str] = mapped_column(String(100), nullable=False)
+    uf: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    gestor_nome: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    gestor_tratamento: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    centro_custo: Mapped[str | None] = mapped_column(String(60), nullable=True)
     tipo_negocio_id: Mapped[int] = mapped_column(
         ForeignKey("tipos_negocio.id", ondelete="RESTRICT"),
         index=True,
@@ -123,6 +130,16 @@ class Filial(Base):
     @property
     def catalogo_padrao_ids(self) -> list[int]:
         return [vinculo.catalogo_atividade_id for vinculo in self.vinculos_catalogo]
+
+    @property
+    def catalogo_itens(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "catalogo_atividade_id": vinculo.catalogo_atividade_id,
+                "obrigatoria": vinculo.obrigatoria,
+            }
+            for vinculo in self.vinculos_catalogo
+        ]
 
 
 class CatalogoAtividadePadrao(Base):
