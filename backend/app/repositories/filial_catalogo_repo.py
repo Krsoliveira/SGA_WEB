@@ -35,11 +35,23 @@ def substituir_vinculos_filial_catalogo(
     session: Session,
     *,
     filial_id: int,
-    catalogo_ids: Sequence[int],
+    catalogo_ids: Sequence[int] | None = None,
+    itens: Sequence[tuple[int, bool]] | None = None,
 ) -> None:
     session.execute(delete(FilialCatalogoPadrao).where(FilialCatalogoPadrao.filial_id == filial_id))
-    for catalogo_id in catalogo_ids:
-        session.add(FilialCatalogoPadrao(filial_id=filial_id, catalogo_atividade_id=catalogo_id))
+    pares: Sequence[tuple[int, bool]] = (
+        itens
+        if itens is not None
+        else [(catalogo_id, True) for catalogo_id in (catalogo_ids or ())]
+    )
+    for catalogo_id, obrigatoria in pares:
+        session.add(
+            FilialCatalogoPadrao(
+                filial_id=filial_id,
+                catalogo_atividade_id=catalogo_id,
+                obrigatoria=obrigatoria,
+            )
+        )
 
 
 def listar_catalogo_ativo_por_ids(

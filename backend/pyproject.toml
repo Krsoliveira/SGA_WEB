@@ -51,6 +51,10 @@ known-third-party = ["psycopg"]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+# DT-03: silencia apenas StarletteDeprecationWarning transitivo do TestClient com httpx.
+filterwarnings = [
+    "ignore:Using .httpx. with .starlette\\.testclient. is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+]
 
 [tool.mypy]
 python_version = "3.12"

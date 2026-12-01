@@ -29,6 +29,9 @@ const DashboardPage = lazy(() =>
 const LoginPage = lazy(() =>
   import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
+const PerfilSenhaPage = lazy(() =>
+  import('../pages/PerfilSenhaPage').then((m) => ({ default: m.PerfilSenhaPage })),
+)
 
 function Protected() {
   const { token, usuario, carregando } = useAuth()
@@ -51,6 +54,7 @@ export function AppRouter() {
         <Route element={<Protected />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
+          <Route path="/perfil/senha" element={<PerfilSenhaPage />} />
           <Route element={<GestorRoute />}>
             <Route path="/admin/filiais" element={<FiliaisPage />} />
             <Route path="/admin/categorias" element={<CategoriasPage />} />

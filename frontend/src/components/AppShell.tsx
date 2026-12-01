@@ -1,3 +1,4 @@
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined'
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
@@ -79,12 +80,39 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Typography variant="body2" noWrap title={usuario?.nome_completo}>
             {usuario?.nome_completo}
           </Typography>
-          <Typography variant="caption" color="grey.400">
+          {usuario?.cargo_funcional && (
+            <Typography
+              variant="caption"
+              color="grey.300"
+              noWrap
+              title={usuario.cargo_funcional}
+              sx={{ display: 'block' }}
+            >
+              {usuario.cargo_funcional}
+            </Typography>
+          )}
+          <Typography variant="caption" color="grey.400" sx={{ display: 'block' }}>
             {usuario?.role}
           </Typography>
-          <IconButton onClick={logout} aria-label="Sair" sx={{ mt: 1, color: 'grey.300' }}>
-            <LogoutOutlinedIcon />
-          </IconButton>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
+            <IconButton
+              component={RouterLink}
+              to="/perfil/senha"
+              aria-label="Alterar senha"
+              title="Alterar senha"
+              sx={{ color: 'grey.300' }}
+            >
+              <KeyOutlinedIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              onClick={logout}
+              aria-label="Sair"
+              title="Sair"
+              sx={{ color: 'grey.300' }}
+            >
+              <LogoutOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Box>
         </Box>
       </Drawer>
       <Box component="main" sx={{ flex: 1, p: 3, maxWidth: 1200 }}>

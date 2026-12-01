@@ -1,5 +1,5 @@
 import { apiRequest } from './client'
-import type { CategoriaOutput, FilialOutput, PaginaResponse } from '../types/api'
+import type { CategoriaOutput, FilialCatalogoItem, FilialOutput, PaginaResponse } from '../types/api'
 
 export const listarFiliais = (
   token: string,
@@ -25,8 +25,13 @@ export const criarFilial = (
   body: {
     nome: string
     cidade: string
+    uf?: string | null
+    gestor_nome?: string | null
+    gestor_tratamento?: string | null
+    centro_custo?: string | null
     tipo_negocio_id: number
     catalogo_padrao_ids: number[]
+    catalogo_itens?: FilialCatalogoItem[]
     ativa?: boolean
   },
 ) => apiRequest<FilialOutput>('/filiais', { method: 'POST', token, body: { ativa: true, ...body } })
@@ -37,8 +42,13 @@ export const atualizarFilial = (
   body: {
     nome?: string
     cidade?: string
+    uf?: string | null
+    gestor_nome?: string | null
+    gestor_tratamento?: string | null
+    centro_custo?: string | null
     tipo_negocio_id?: number
     catalogo_padrao_ids?: number[]
+    catalogo_itens?: FilialCatalogoItem[]
     ativa?: boolean
   },
 ) =>
