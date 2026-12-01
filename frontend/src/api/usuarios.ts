@@ -33,6 +33,8 @@ export const criarUsuario = (
     senha: string
     role: Role
     gerente_id?: number | null
+    cargo_funcional?: string | null
+    data_admissao?: string | null
     ativo?: boolean
   },
 ) =>
@@ -50,6 +52,8 @@ export const atualizarUsuario = (
     username?: string
     role?: Role
     gerente_id?: number | null
+    cargo_funcional?: string | null
+    data_admissao?: string | null
     ativo?: boolean
     nova_senha?: string
   },

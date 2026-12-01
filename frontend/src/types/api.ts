@@ -22,6 +22,8 @@ export interface UsuarioOutput {
   role: Role
   ativo: boolean
   gerente_id: number | null
+  cargo_funcional?: string | null
+  data_admissao?: string | null
   criado_em: string
 }
 
@@ -46,13 +48,23 @@ export interface DashboardResumo {
   concluido: number
 }
 
+export interface FilialCatalogoItem {
+  catalogo_atividade_id: number
+  obrigatoria: boolean
+}
+
 export interface FilialOutput {
   id: number
   codigo: number
   nome: string
   cidade: string
+  uf?: string | null
+  gestor_nome?: string | null
+  gestor_tratamento?: string | null
+  centro_custo?: string | null
   tipo_negocio_id: number
   catalogo_padrao_ids?: number[]
+  catalogo_itens?: FilialCatalogoItem[]
   ativa: boolean
   criado_em: string
 }
