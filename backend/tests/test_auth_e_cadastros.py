@@ -903,6 +903,189 @@ def test_ca03_crud_rest_filial_get_patch_pacote_e_delete_desativacao(
     assert del_resp.json()["ativa"] is False
 
 
+def test_enriquecimento_siai_filial_e_usuario(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    admin = _criar_usuario_fixture(
+        db_session,
+        codigo="ADM-SIAI",
+        username="admin.siai",
+        nome_completo="Admin SIAI",
+        senha="SenhaForte123",
+        role=Role.ADMIN,
+    )
+    headers_admin = _headers_auth(admin, test_settings)
+
+    tipo_resp = api_client.post(
+        "/api/v1/tipos-negocio",
+        headers=headers_admin,
+        json={"codigo": "VAREJO", "nome": "Varejo Alimentar"},
+    )
+    assert tipo_resp.status_code == 201
+    tipo_id = tipo_resp.json()["id"]
+
+    at1 = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=headers_admin,
+        json={"tipo_negocio_id": tipo_id, "titulo": "Conferência de caixa"},
+    ).json()["id"]
+    at2 = api_client.post(
+        "/api/v1/catalogo-atividades-padrao",
+        headers=headers_admin,
+        json={"tipo_negocio_id": tipo_id, "titulo": "Inventário rotativo"},
+    ).json()["id"]
+
+    # Rejeita UF inválida (422) e ausência de pacote de atividades (422)
+    resp_uf_invalida = api_client.post(
+        "/api/v1/filiais",
+        headers=headers_admin,
+        json={
+            "nome": "Filial UF Inválida",
+            "cidade": "Campinas",
+            "uf": "SPX",
+            "tipo_negocio_id": tipo_id,
+            "catalogo_padrao_ids": [at1],
+        },
+    )
+    assert resp_uf_invalida.status_code == 422
+
+    resp_sem_pacote = api_client.post(
+        "/api/v1/filiais",
+        headers=headers_admin,
+        json={
+            "nome": "Filial Sem Pacote",
+            "cidade": "Campinas",
+            "tipo_negocio_id": tipo_id,
+        },
+    )
+    assert resp_sem_pacote.status_code == 422
+
+    # Criação de filial com campos SIAI e catalogo_itens (com item opcional)
+    resp_filial = api_client.post(
+        "/api/v1/filiais",
+        headers=headers_admin,
+        json={
+            "nome": "Filial Campinas Norte",
+            "cidade": "Campinas",
+            "uf": " sp ",
+            "gestor_nome": "  Carlos Eduardo  ",
+            "gestor_tratamento": "Sr.",
+            "centro_custo": "CC-1040",
+            "tipo_negocio_id": tipo_id,
+            "catalogo_itens": [
+                {"catalogo_atividade_id": at1, "obrigatoria": True},
+                {"catalogo_atividade_id": at2, "obrigatoria": False},
+            ],
+        },
+    )
+    assert resp_filial.status_code == 201
+    dados_filial = resp_filial.json()
+    filial_id = dados_filial["id"]
+    assert dados_filial["uf"] == "SP"
+    assert dados_filial["gestor_nome"] == "Carlos Eduardo"
+    assert dados_filial["gestor_tratamento"] == "Sr."
+    assert dados_filial["centro_custo"] == "CC-1040"
+    assert dados_filial["catalogo_padrao_ids"] == [at1, at2]
+    assert dados_filial["catalogo_itens"] == [
+        {"catalogo_atividade_id": at1, "obrigatoria": True},
+        {"catalogo_atividade_id": at2, "obrigatoria": False},
+    ]
+
+    # PATCH: rejeita UF inválida (422)
+    assert (
+        api_client.patch(
+            f"/api/v1/filiais/{filial_id}",
+            headers=headers_admin,
+            json={"uf": "1A"},
+        ).status_code
+        == 422
+    )
+
+    # PATCH: atualiza campos SIAI, limpa campos opcionais vazios e atualiza catalogo_itens
+    resp_patch_filial = api_client.patch(
+        f"/api/v1/filiais/{filial_id}",
+        headers=headers_admin,
+        json={
+            "uf": "",
+            "gestor_nome": "Maria Fernanda",
+            "gestor_tratamento": "",
+            "centro_custo": None,
+            "catalogo_itens": [
+                {"catalogo_atividade_id": at1, "obrigatoria": False},
+            ],
+        },
+    )
+    assert resp_patch_filial.status_code == 200
+    atualizada = resp_patch_filial.json()
+    assert atualizada["uf"] is None
+    assert atualizada["gestor_nome"] == "Maria Fernanda"
+    assert atualizada["gestor_tratamento"] is None
+    assert atualizada["centro_custo"] is None
+    assert atualizada["catalogo_padrao_ids"] == [at1]
+    assert atualizada["catalogo_itens"] == [
+        {"catalogo_atividade_id": at1, "obrigatoria": False},
+    ]
+
+    # PATCH retrocompatível via catalogo_padrao_ids marca todos como obrigatoria=True
+    resp_patch_legado = api_client.patch(
+        f"/api/v1/filiais/{filial_id}",
+        headers=headers_admin,
+        json={"catalogo_padrao_ids": [at1, at2]},
+    )
+    assert resp_patch_legado.status_code == 200
+    assert resp_patch_legado.json()["catalogo_itens"] == [
+        {"catalogo_atividade_id": at1, "obrigatoria": True},
+        {"catalogo_atividade_id": at2, "obrigatoria": True},
+    ]
+
+    # Criação e atualização de Usuário com cargo_funcional e data_admissao
+    resp_user = api_client.post(
+        "/api/v1/usuarios",
+        headers=headers_admin,
+        json={
+            "codigo": "AUD-SIAI-1",
+            "nome_completo": "Auditor Funcional SIAI",
+            "username": "auditor.siai.1",
+            "senha": "SenhaForte123",
+            "role": "AUDITOR",
+            "cargo_funcional": "  Auditor Pleno  ",
+            "data_admissao": "2023-04-15",
+        },
+    )
+    assert resp_user.status_code == 201
+    dados_user = resp_user.json()
+    user_id = dados_user["id"]
+    assert dados_user["cargo_funcional"] == "Auditor Pleno"
+    assert dados_user["data_admissao"] == "2023-04-15"
+
+    # PATCH de Usuário atualizando e depois limpando cargo_funcional e data_admissao
+    resp_user_patch = api_client.patch(
+        f"/api/v1/usuarios/{user_id}",
+        headers=headers_admin,
+        json={
+            "cargo_funcional": "Auditor Sênior",
+            "data_admissao": "2022-01-10",
+        },
+    )
+    assert resp_user_patch.status_code == 200
+    assert resp_user_patch.json()["cargo_funcional"] == "Auditor Sênior"
+    assert resp_user_patch.json()["data_admissao"] == "2022-01-10"
+
+    resp_user_limpar = api_client.patch(
+        f"/api/v1/usuarios/{user_id}",
+        headers=headers_admin,
+        json={
+            "cargo_funcional": "   ",
+            "data_admissao": None,
+        },
+    )
+    assert resp_user_limpar.status_code == 200
+    assert resp_user_limpar.json()["cargo_funcional"] is None
+    assert resp_user_limpar.json()["data_admissao"] is None
+
+
 def test_cli_seed_admin_idempotente_e_exige_variaveis_de_ambiente(
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,

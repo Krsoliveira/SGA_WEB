@@ -28,9 +28,22 @@ from app.repositories.trilha_repo import registrar_trilha_auditoria
 from app.schemas.cadastros import (
     CategoriaCreateRequest,
     CategoriaUpdateRequest,
+    FilialCatalogoItemInput,
     FilialCreateRequest,
     FilialUpdateRequest,
 )
+
+
+def _resolver_itens_catalogo(
+    *,
+    catalogo_itens: list[FilialCatalogoItemInput] | None,
+    catalogo_padrao_ids: list[int] | None,
+) -> list[tuple[int, bool]]:
+    if catalogo_itens is not None:
+        return [(item.catalogo_atividade_id, item.obrigatoria) for item in catalogo_itens]
+    if catalogo_padrao_ids is not None:
+        return [(catalogo_id, True) for catalogo_id in catalogo_padrao_ids]
+    return []
 
 
 def _validar_catalogo_padrao_ids(
@@ -105,16 +118,25 @@ def criar_filial(
     if not tipo_negocio.ativa:
         raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
 
+    itens_catalogo = _resolver_itens_catalogo(
+        catalogo_itens=dados.catalogo_itens,
+        catalogo_padrao_ids=dados.catalogo_padrao_ids,
+    )
+    catalogo_ids = [catalogo_id for catalogo_id, _ in itens_catalogo]
     _validar_catalogo_padrao_ids(
         session,
         tipo_negocio_id=tipo_negocio.id,
-        catalogo_ids=dados.catalogo_padrao_ids,
+        catalogo_ids=catalogo_ids,
     )
 
     filial = Filial(
         codigo=proximo_codigo_filial(session),
         nome=dados.nome,
         cidade=dados.cidade,
+        uf=dados.uf,
+        gestor_nome=dados.gestor_nome,
+        gestor_tratamento=dados.gestor_tratamento,
+        centro_custo=dados.centro_custo,
         tipo_negocio_id=tipo_negocio.id,
         ativa=dados.ativa,
     )
@@ -123,7 +145,7 @@ def criar_filial(
     substituir_vinculos_filial_catalogo(
         session,
         filial_id=filial.id,
-        catalogo_ids=list(dict.fromkeys(dados.catalogo_padrao_ids)),
+        itens=itens_catalogo,
     )
 
     registrar_trilha_auditoria(
@@ -136,8 +158,9 @@ def criar_filial(
             "codigo": filial.codigo,
             "nome": filial.nome,
             "cidade": filial.cidade,
+            "uf": filial.uf,
             "ativa": filial.ativa,
-            "catalogo_padrao_ids": dados.catalogo_padrao_ids,
+            "catalogo_padrao_ids": catalogo_ids,
         },
     )
     session.commit()
@@ -175,14 +198,27 @@ def atualizar_filial(
             raise ConflitoDeEstadoError("O tipo de negócio informado está inativo.")
         tipo_negocio_alvo_id = tipo_negocio.id
 
-    novos_catalogo_ids: list[int] | None = None
-    if "catalogo_padrao_ids" in campos_enviados and dados.catalogo_padrao_ids is not None:
+    novos_itens_catalogo: list[tuple[int, bool]] | None = None
+    if "catalogo_itens" in campos_enviados and dados.catalogo_itens is not None:
+        novos_itens_catalogo = _resolver_itens_catalogo(
+            catalogo_itens=dados.catalogo_itens,
+            catalogo_padrao_ids=None,
+        )
         _validar_catalogo_padrao_ids(
             session,
             tipo_negocio_id=tipo_negocio_alvo_id,
-            catalogo_ids=dados.catalogo_padrao_ids,
+            catalogo_ids=[catalogo_id for catalogo_id, _ in novos_itens_catalogo],
         )
-        novos_catalogo_ids = list(dict.fromkeys(dados.catalogo_padrao_ids))
+    elif "catalogo_padrao_ids" in campos_enviados and dados.catalogo_padrao_ids is not None:
+        novos_itens_catalogo = _resolver_itens_catalogo(
+            catalogo_itens=None,
+            catalogo_padrao_ids=dados.catalogo_padrao_ids,
+        )
+        _validar_catalogo_padrao_ids(
+            session,
+            tipo_negocio_id=tipo_negocio_alvo_id,
+            catalogo_ids=[catalogo_id for catalogo_id, _ in novos_itens_catalogo],
+        )
     elif tipo_negocio_alvo_id != filial.tipo_negocio_id:
         _validar_catalogo_padrao_ids(
             session,
@@ -194,15 +230,23 @@ def atualizar_filial(
         filial.nome = dados.nome
     if "cidade" in campos_enviados and dados.cidade is not None:
         filial.cidade = dados.cidade
+    if "uf" in campos_enviados:
+        filial.uf = dados.uf
+    if "gestor_nome" in campos_enviados:
+        filial.gestor_nome = dados.gestor_nome
+    if "gestor_tratamento" in campos_enviados:
+        filial.gestor_tratamento = dados.gestor_tratamento
+    if "centro_custo" in campos_enviados:
+        filial.centro_custo = dados.centro_custo
     if "ativa" in campos_enviados and dados.ativa is not None:
         filial.ativa = dados.ativa
     if "tipo_negocio_id" in campos_enviados and dados.tipo_negocio_id is not None:
         filial.tipo_negocio_id = tipo_negocio_alvo_id
-    if novos_catalogo_ids is not None:
+    if novos_itens_catalogo is not None:
         substituir_vinculos_filial_catalogo(
             session,
             filial_id=filial.id,
-            catalogo_ids=novos_catalogo_ids,
+            itens=novos_itens_catalogo,
         )
 
     session.flush()

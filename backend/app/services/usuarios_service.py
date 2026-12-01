@@ -114,6 +114,8 @@ def criar_usuario(
         role=dados.role,
         gerente_id=dados.gerente_id,
         ativo=dados.ativo,
+        cargo_funcional=dados.cargo_funcional,
+        data_admissao=dados.data_admissao,
     )
     session.add(novo)
     session.flush()
@@ -190,6 +192,10 @@ def atualizar_usuario_admin(
         alvo.ativo = dados.ativo
     if "gerente_id" in campos_enviados:
         alvo.gerente_id = dados.gerente_id
+    if "cargo_funcional" in campos_enviados:
+        alvo.cargo_funcional = dados.cargo_funcional
+    if "data_admissao" in campos_enviados:
+        alvo.data_admissao = dados.data_admissao
     if "nova_senha" in campos_enviados and dados.nova_senha is not None:
         alvo.senha_hash = gerar_hash_senha(dados.nova_senha)
 
