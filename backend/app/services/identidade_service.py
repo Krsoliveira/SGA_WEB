@@ -8,9 +8,11 @@ from app.domain.enums import Role
 from app.models.entities import (
     CatalogoAtividadePadrao,
     CatalogoAtividadePesoHistorico,
+    CatalogoAtividadeVersao,
     TipoNegocio,
     Usuario,
 )
+from app.pdf.pta_pdf import gerar_pdf_pta
 from app.repositories.identidade_repo import (
     buscar_catalogo_por_id,
     buscar_tipo_negocio_por_id,
@@ -19,6 +21,7 @@ from app.repositories.identidade_repo import (
     listar_catalogo_paginado,
     listar_historico_peso_paginado,
     listar_tipos_negocio_paginados,
+    listar_versoes_catalogo_paginado,
 )
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE, PaginaResultado
 from app.repositories.trilha_repo import registrar_trilha_auditoria
@@ -27,6 +30,19 @@ from app.schemas.identidade import (
     CatalogoAtividadePadraoUpdateRequest,
     TipoNegocioCreateRequest,
     TipoNegocioUpdateRequest,
+)
+
+CAMPOS_CONTEUDO_PTA_OPCIONAIS: tuple[str, ...] = (
+    "descricao",
+    "objetivo",
+    "risco",
+    "norma",
+    "sistema",
+    "passo_a_passo",
+    "teste_modelo",
+    "extensao_modelo",
+    "criterio_modelo",
+    "observacao_modelo",
 )
 
 
@@ -172,6 +188,16 @@ def criar_catalogo_atividade(
         tipo_negocio_id=dados.tipo_negocio_id,
         titulo=dados.titulo,
         descricao=dados.descricao,
+        versao=1,
+        objetivo=dados.objetivo,
+        risco=dados.risco,
+        norma=dados.norma,
+        sistema=dados.sistema,
+        passo_a_passo=dados.passo_a_passo,
+        teste_modelo=dados.teste_modelo,
+        extensao_modelo=dados.extensao_modelo,
+        criterio_modelo=dados.criterio_modelo,
+        observacao_modelo=dados.observacao_modelo,
         peso=dados.peso,
         ativa=dados.ativa,
     )
@@ -184,11 +210,55 @@ def criar_catalogo_atividade(
         entidade_id=item.id,
         acao="CRIAR_CATALOGO_ATIVIDADE",
         ator_id=ator.id,
-        detalhes={"uuid": str(item.uuid), "titulo": item.titulo, "peso": str(item.peso)},
+        detalhes={
+            "uuid": str(item.uuid),
+            "titulo": item.titulo,
+            "peso": str(item.peso),
+            "versao": item.versao,
+        },
     )
     session.commit()
     session.refresh(item)
     return item
+
+
+def _criar_snapshot_versao(
+    item: CatalogoAtividadePadrao,
+    *,
+    ator_id: int,
+) -> CatalogoAtividadeVersao:
+    return CatalogoAtividadeVersao(
+        catalogo_atividade_id=item.id,
+        versao=item.versao,
+        titulo=item.titulo,
+        descricao=item.descricao,
+        objetivo=item.objetivo,
+        risco=item.risco,
+        norma=item.norma,
+        sistema=item.sistema,
+        passo_a_passo=item.passo_a_passo,
+        teste_modelo=item.teste_modelo,
+        extensao_modelo=item.extensao_modelo,
+        criterio_modelo=item.criterio_modelo,
+        observacao_modelo=item.observacao_modelo,
+        alterado_por_id=ator_id,
+    )
+
+
+def _detectar_mudancas_conteudo_pta(
+    item: CatalogoAtividadePadrao,
+    dados: CatalogoAtividadePadraoUpdateRequest,
+    campos_enviados: set[str],
+) -> dict[str, str | None]:
+    mudancas: dict[str, str | None] = {}
+    if "titulo" in campos_enviados and dados.titulo is not None and dados.titulo != item.titulo:
+        mudancas["titulo"] = dados.titulo
+    for campo in CAMPOS_CONTEUDO_PTA_OPCIONAIS:
+        if campo in campos_enviados:
+            novo_valor: str | None = getattr(dados, campo)
+            if novo_valor != getattr(item, campo):
+                mudancas[campo] = novo_valor
+    return mudancas
 
 
 def atualizar_catalogo_atividade(
@@ -205,10 +275,13 @@ def atualizar_catalogo_atividade(
         raise RecursoNaoEncontradoError("Item do catálogo não encontrado.")
 
     campos_enviados = dados.model_fields_set
-    if "titulo" in campos_enviados and dados.titulo is not None:
-        item.titulo = dados.titulo
-    if "descricao" in campos_enviados:
-        item.descricao = dados.descricao
+    mudancas_conteudo = _detectar_mudancas_conteudo_pta(item, dados, campos_enviados)
+    if mudancas_conteudo:
+        session.add(_criar_snapshot_versao(item, ator_id=ator.id))
+        item.versao += 1
+        for campo, novo_valor in mudancas_conteudo.items():
+            setattr(item, campo, novo_valor)
+
     if "ativa" in campos_enviados and dados.ativa is not None:
         item.ativa = dados.ativa
     if "peso" in campos_enviados and dados.peso is not None:
@@ -230,7 +303,11 @@ def atualizar_catalogo_atividade(
         entidade_id=item.id,
         acao="ATUALIZAR_CATALOGO_ATIVIDADE",
         ator_id=ator.id,
-        detalhes={"uuid": str(item.uuid), "campos_alterados": sorted(campos_enviados)},
+        detalhes={
+            "uuid": str(item.uuid),
+            "versao": item.versao,
+            "campos_alterados": sorted(campos_enviados),
+        },
     )
     session.commit()
     session.refresh(item)
@@ -275,3 +352,31 @@ def listar_historico_peso_catalogo(
     if item is None:
         raise RecursoNaoEncontradoError("Item do catálogo não encontrado.")
     return listar_historico_peso_paginado(session, catalogo_id=catalogo_id, page=page, size=size)
+
+
+def listar_versoes_catalogo(
+    session: Session,
+    *,
+    catalogo_id: int,
+    page: int = 1,
+    size: int = DEFAULT_PAGE_SIZE,
+) -> PaginaResultado[CatalogoAtividadeVersao]:
+    item = buscar_catalogo_por_id(session, catalogo_id)
+    if item is None:
+        raise RecursoNaoEncontradoError("Item do catálogo não encontrado.")
+    return listar_versoes_catalogo_paginado(session, catalogo_id=catalogo_id, page=page, size=size)
+
+
+def gerar_pdf_pta_catalogo(
+    session: Session,
+    *,
+    catalogo_id: int,
+) -> tuple[bytes, str]:
+    item = buscar_catalogo_por_id(session, catalogo_id)
+    if item is None:
+        raise RecursoNaoEncontradoError("Item do catálogo não encontrado.")
+    tipo = buscar_tipo_negocio_por_id(session, item.tipo_negocio_id)
+    tipo_negocio_nome = tipo.nome if tipo is not None else "—"
+    pdf_bytes = gerar_pdf_pta(item, tipo_negocio_nome)
+    nome_arquivo = f"PTA001-{item.id}-v{item.versao}.pdf"
+    return pdf_bytes, nome_arquivo

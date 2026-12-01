@@ -85,8 +85,37 @@ export interface CatalogoAtividadePadraoOutput {
   descricao: string | null
   peso: string
   ativa: boolean
+  versao?: number
+  objetivo?: string | null
+  risco?: string | null
+  norma?: string | null
+  sistema?: string | null
+  passo_a_passo?: string | null
+  teste_modelo?: string | null
+  extensao_modelo?: string | null
+  criterio_modelo?: string | null
+  observacao_modelo?: string | null
   criado_em: string
   atualizado_em: string
+}
+
+export interface CatalogoVersaoHistoricoOutput {
+  id: number
+  catalogo_atividade_id: number
+  versao: number
+  titulo: string
+  descricao: string | null
+  objetivo: string | null
+  risco: string | null
+  norma: string | null
+  sistema: string | null
+  passo_a_passo: string | null
+  teste_modelo: string | null
+  extensao_modelo: string | null
+  criterio_modelo: string | null
+  observacao_modelo: string | null
+  alterado_por_id: number
+  alterado_em: string
 }
 
 export interface CatalogoPesoHistoricoOutput {
