@@ -5,9 +5,17 @@ from app.domain.enums import SituacaoAtividade
 from app.domain.policies import exigir_auditoria_em_elaboracao, validar_campos_situacao_atividade
 from app.models.base import utc_now
 from app.models.entities import AtividadeAuditoria, Auditoria, Usuario
-from app.repositories.auditorias_repo import buscar_atividade
+from app.repositories.auditorias_repo import (
+    buscar_atividade,
+    listar_historico_visitas_atividade,
+)
 from app.repositories.trilha_repo import registrar_trilha_auditoria
-from app.schemas.auditorias import AtividadeCreateRequest, AtividadeUpdateRequest
+from app.schemas.auditorias import (
+    AtividadeCreateRequest,
+    AtividadeUpdateRequest,
+    HistoricoVisitasAtividadeOutput,
+    VisitaAnteriorAtividadeOutput,
+)
 from app.services.auditorias.alcance import (
     carregar_auditoria_no_alcance,
     recarregar_auditoria_completa,
@@ -135,3 +143,50 @@ def remover_atividade(
         detalhes={"atividade_id": atividade_id},
     )
     session.commit()
+
+
+def obter_historico_visitas_atividade(
+    session: Session,
+    *,
+    ator: Usuario,
+    auditoria_id: int,
+    atividade_id: int,
+) -> HistoricoVisitasAtividadeOutput:
+    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    atividade = _carregar_atividade_da_auditoria(session, auditoria, atividade_id)
+    if atividade.catalogo_atividade_uuid is None:
+        return HistoricoVisitasAtividadeOutput(
+            atividade_id=atividade.id,
+            catalogo_atividade_uuid=None,
+            visitas=[],
+        )
+
+    anteriores = listar_historico_visitas_atividade(
+        session,
+        filial_id=auditoria.filial_id,
+        catalogo_atividade_uuid=atividade.catalogo_atividade_uuid,
+        excluir_auditoria_id=auditoria.id,
+        limite=2,
+    )
+    return HistoricoVisitasAtividadeOutput(
+        atividade_id=atividade.id,
+        catalogo_atividade_uuid=atividade.catalogo_atividade_uuid,
+        visitas=[
+            VisitaAnteriorAtividadeOutput(
+                auditoria_id=auditoria_ant.id,
+                codigo_relatorio=auditoria_ant.codigo_relatorio,
+                data_inicio=auditoria_ant.data_inicio,
+                status=auditoria_ant.status,
+                atividade_id=atividade_ant.id,
+                situacao=atividade_ant.situacao,
+                nao_realizada_nesta_visita=atividade_ant.nao_realizada_nesta_visita,
+                periodo_abrangido=atividade_ant.periodo_abrangido,
+                horas_gastas=atividade_ant.horas_gastas,
+                testes_realizados=atividade_ant.testes_realizados,
+                observacao_resumo=atividade_ant.observacao_resumo,
+                nao_conformidade=atividade_ant.nao_conformidade,
+                recomendacao=atividade_ant.recomendacao,
+            )
+            for atividade_ant, auditoria_ant in anteriores
+        ],
+    )

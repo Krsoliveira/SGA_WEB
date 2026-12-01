@@ -9,6 +9,7 @@ from app.services.auditorias.alcance import carregar_auditoria_no_alcance
 from app.services.auditorias.atividades import (
     atualizar_atividade,
     criar_atividade,
+    obter_historico_visitas_atividade,
     remover_atividade,
 )
 from app.services.auditorias.catalogo_relatorio import (
@@ -43,6 +44,7 @@ __all__ = [
     "listar_auditorias",
     "obter_auditoria",
     "obter_comparativo_visita",
+    "obter_historico_visitas_atividade",
     "rejeitar_auditoria",
     "remover_atividade",
     "resumir_dashboard",

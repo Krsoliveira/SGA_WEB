@@ -37,6 +37,20 @@ class AuditoriaCreateRequest(StrictInputSchema):
 class AuditoriaUpdateRequest(StrictInputSchema):
     data_inicio: date | None = None
     data_final: date | None = None
+    texto_introdutorio: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    sugestoes_orientacoes: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
+    equipe_participante_ids: list[int] | None = None
+
+    @field_validator("equipe_participante_ids")
+    @classmethod
+    def validar_equipe_participante_ids(cls, valor: list[int] | None) -> list[int] | None:
+        if valor is None:
+            return None
+        if any(uid <= 0 for uid in valor):
+            raise ValueError("Todos os IDs de colaboradores da equipe devem ser maiores que zero.")
+        if len(set(valor)) != len(valor):
+            raise ValueError("A lista de colaboradores da equipe não pode conter IDs duplicados.")
+        return valor
 
 
 class AprovarAuditoriaRequest(StrictInputSchema):
@@ -80,6 +94,13 @@ class AtividadeCreateRequest(StrictInputSchema):
     situacao: SituacaoAtividade = SituacaoAtividade.PENDENTE
     periodo_inicio: date | None = None
     periodo_fim: date | None = None
+    periodo_abrangido: str | None = Field(default=None, max_length=160)
+    horas_gastas: Decimal | None = Field(
+        default=None,
+        ge=Decimal("0"),
+        max_digits=6,
+        decimal_places=2,
+    )
     extensao_exames: str | None = Field(default=None, max_length=200)
     criterio_amostragem: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
 
@@ -99,6 +120,13 @@ class AtividadeUpdateRequest(StrictInputSchema):
     nao_realizada_nesta_visita: bool | None = None
     periodo_inicio: date | None = None
     periodo_fim: date | None = None
+    periodo_abrangido: str | None = Field(default=None, max_length=160)
+    horas_gastas: Decimal | None = Field(
+        default=None,
+        ge=Decimal("0"),
+        max_digits=6,
+        decimal_places=2,
+    )
     extensao_exames: str | None = Field(default=None, max_length=200)
     criterio_amostragem: str | None = Field(default=None, max_length=MAX_TEXTO_LONGO)
 
@@ -125,6 +153,35 @@ class ComparativoVisitaOutput(BaseModel):
     itens: list[ItemComparativoVisitaOutput]
 
 
+class ColaboradorEquipeOutput(OrmOutputSchema):
+    id: int
+    codigo: str
+    nome_completo: str
+    cargo_funcional: str | None
+
+
+class VisitaAnteriorAtividadeOutput(BaseModel):
+    auditoria_id: int
+    codigo_relatorio: str
+    data_inicio: date
+    status: StatusAuditoria
+    atividade_id: int
+    situacao: SituacaoAtividade
+    nao_realizada_nesta_visita: bool
+    periodo_abrangido: str | None = None
+    horas_gastas: Decimal | None = None
+    testes_realizados: str | None = None
+    observacao_resumo: str | None = None
+    nao_conformidade: str | None = None
+    recomendacao: str | None = None
+
+
+class HistoricoVisitasAtividadeOutput(BaseModel):
+    atividade_id: int
+    catalogo_atividade_uuid: UUID | None
+    visitas: list[VisitaAnteriorAtividadeOutput]
+
+
 class AtividadeOutput(OrmOutputSchema):
     id: int
     auditoria_id: int
@@ -142,6 +199,8 @@ class AtividadeOutput(OrmOutputSchema):
     situacao: SituacaoAtividade
     periodo_inicio: date | None
     periodo_fim: date | None
+    periodo_abrangido: str | None
+    horas_gastas: Decimal | None
     extensao_exames: str | None
     criterio_amostragem: str | None
     criado_em: datetime
@@ -182,6 +241,9 @@ class AuditoriaResumoOutput(BaseModel):
 class AuditoriaDetalheOutput(AuditoriaResumoOutput):
     notas_revisao: str | None
     contexto_apresentacao: str | None
+    texto_introdutorio: str | None = None
+    sugestoes_orientacoes: str | None = None
+    equipe_participante: list[ColaboradorEquipeOutput] = Field(default_factory=list)
     nota_calculo_detalhe: dict[str, Any] | None = None
     plano_acao: PlanoAcaoOutput
     atividades: list[AtividadeOutput]
@@ -235,6 +297,12 @@ def montar_detalhe(auditoria: Auditoria) -> AuditoriaDetalheOutput:
         **resumo.model_dump(),
         notas_revisao=auditoria.notas_revisao,
         contexto_apresentacao=auditoria.contexto_apresentacao,
+        texto_introdutorio=auditoria.texto_introdutorio,
+        sugestoes_orientacoes=auditoria.sugestoes_orientacoes,
+        equipe_participante=[
+            ColaboradorEquipeOutput.model_validate(vinculo.usuario)
+            for vinculo in auditoria.vinculos_equipe
+        ],
         nota_calculo_detalhe=auditoria.nota_calculo_detalhe,
         plano_acao=montar_plano_acao(auditoria),
         atividades=[AtividadeOutput.model_validate(a) for a in auditoria.atividades],
