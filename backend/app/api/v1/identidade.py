@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, Path, Query, Response, status
 
 from app.api.authorization import GestorOrganizacionalDep
 from app.api.deps import CurrentUserDep, DbSessionDep
@@ -11,6 +11,7 @@ from app.schemas.identidade import (
     CatalogoAtividadePadraoOutput,
     CatalogoAtividadePadraoUpdateRequest,
     CatalogoPesoHistoricoOutput,
+    CatalogoVersaoHistoricoOutput,
     TipoNegocioCreateRequest,
     TipoNegocioOutput,
     TipoNegocioUpdateRequest,
@@ -21,9 +22,11 @@ from app.services.identidade_service import (
     criar_catalogo_atividade,
     criar_tipo_negocio,
     desativar_catalogo_atividade,
+    gerar_pdf_pta_catalogo,
     listar_catalogo_atividades,
     listar_historico_peso_catalogo,
     listar_tipos_negocio,
+    listar_versoes_catalogo,
     obter_catalogo_atividade,
 )
 
@@ -173,3 +176,41 @@ def get_historico_peso_catalogo(
     )
     itens = [CatalogoPesoHistoricoOutput.model_validate(item) for item in resultado.items]
     return PaginaResponse.from_resultado(resultado, itens)
+
+
+@router.get(
+    "/catalogo-atividades-padrao/{catalogo_id}/versoes",
+    response_model=PaginaResponse[CatalogoVersaoHistoricoOutput],
+)
+def get_versoes_catalogo(
+    catalogo_id: Annotated[int, Path(gt=0)],
+    _usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+) -> PaginaResponse[CatalogoVersaoHistoricoOutput]:
+    resultado = listar_versoes_catalogo(
+        session,
+        catalogo_id=catalogo_id,
+        page=page,
+        size=size,
+    )
+    itens = [CatalogoVersaoHistoricoOutput.model_validate(item) for item in resultado.items]
+    return PaginaResponse.from_resultado(resultado, itens)
+
+
+@router.get("/catalogo-atividades-padrao/{catalogo_id}/pta-pdf")
+def get_pta_pdf_catalogo(
+    catalogo_id: Annotated[int, Path(gt=0)],
+    _usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> Response:
+    pdf_bytes, nome_arquivo = gerar_pdf_pta_catalogo(session, catalogo_id=catalogo_id)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nome_arquivo}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
