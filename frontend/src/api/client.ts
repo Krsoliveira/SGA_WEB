@@ -8,7 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-const base = () => (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '')
+export const apiBaseUrl = () => (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '')
 
 type ApiOptions = {
   method?: string
@@ -22,7 +22,7 @@ export async function apiRequest<T>(path: string, options: ApiOptions = {}): Pro
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
   if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
 
-  const res = await fetch(`${base()}${path}`, {
+  const res = await fetch(`${apiBaseUrl()}${path}`, {
     method: options.method,
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
