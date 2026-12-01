@@ -66,6 +66,17 @@ def listar_ids_equipe_do_gerente(session: Session, gerente_id: int) -> set[int]:
     return set(session.scalars(stmt).all())
 
 
+def listar_usuarios_ativos_por_ids(session: Session, usuario_ids: list[int]) -> list[Usuario]:
+    if not usuario_ids:
+        return []
+    stmt = (
+        select(Usuario)
+        .where(Usuario.id.in_(usuario_ids), Usuario.ativo.is_(True))
+        .order_by(Usuario.id.asc())
+    )
+    return list(session.scalars(stmt).all())
+
+
 def listar_usuarios_paginados(
     session: Session,
     *,

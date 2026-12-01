@@ -4,7 +4,7 @@ from app.core.errors import RecursoNaoEncontradoError, RegraDeNegocioError
 from app.domain.enums import StatusAuditoria
 from app.domain.policies import exigir_alcance_sobre_auditoria, exigir_auditoria_em_elaboracao
 from app.models.base import utc_now
-from app.models.entities import Auditoria, Usuario
+from app.models.entities import Auditoria, AuditoriaColaborador, Usuario
 from app.repositories.auditorias_repo import reservar_proximo_numero
 from app.repositories.cadastros_repo import buscar_categoria_por_id, buscar_filial_por_id
 from app.repositories.filial_catalogo_repo import (
@@ -13,7 +13,10 @@ from app.repositories.filial_catalogo_repo import (
     listar_catalogo_ids_da_filial,
 )
 from app.repositories.trilha_repo import registrar_trilha_auditoria
-from app.repositories.usuarios_repo import buscar_usuario_por_id
+from app.repositories.usuarios_repo import (
+    buscar_usuario_por_id,
+    listar_usuarios_ativos_por_ids,
+)
 from app.schemas.auditorias import AuditoriaCreateRequest, AuditoriaUpdateRequest
 from app.services.auditorias.abertura_catalogo import montar_atividades_de_catalogo_ids
 from app.services.auditorias.alcance import (
@@ -121,6 +124,21 @@ def criar_auditoria(
     return recarregar_auditoria_completa(session, auditoria.id)
 
 
+def _sincronizar_equipe_participante(
+    auditoria: Auditoria,
+    novos_ids: list[int],
+) -> None:
+    desejados = set(novos_ids)
+    atuais = {vinculo.usuario_id for vinculo in auditoria.vinculos_equipe}
+    auditoria.vinculos_equipe[:] = [
+        vinculo for vinculo in auditoria.vinculos_equipe if vinculo.usuario_id in desejados
+    ]
+    for usuario_id in sorted(desejados - atuais):
+        auditoria.vinculos_equipe.append(
+            AuditoriaColaborador(auditoria_id=auditoria.id, usuario_id=usuario_id)
+        )
+
+
 def atualizar_auditoria(
     session: Session,
     *,
@@ -139,8 +157,22 @@ def atualizar_auditoria(
     if novo_fim is not None and novo_fim < novo_inicio:
         raise RegraDeNegocioError("A data final não pode ser anterior à data de início.")
 
+    equipe_ids = dados.equipe_participante_ids if "equipe_participante_ids" in campos else None
+    if equipe_ids is not None:
+        encontrados = listar_usuarios_ativos_por_ids(session, equipe_ids)
+        if len(encontrados) != len(equipe_ids):
+            raise RegraDeNegocioError(
+                "Todos os colaboradores informados na equipe devem existir e estar ativos."
+            )
+
     auditoria.data_inicio = novo_inicio
     auditoria.data_final = novo_fim
+    if "texto_introdutorio" in campos:
+        auditoria.texto_introdutorio = dados.texto_introdutorio
+    if "sugestoes_orientacoes" in campos:
+        auditoria.sugestoes_orientacoes = dados.sugestoes_orientacoes
+    if equipe_ids is not None:
+        _sincronizar_equipe_participante(auditoria, equipe_ids)
     auditoria.atualizado_em = utc_now()
     session.flush()
     registrar_trilha_auditoria(

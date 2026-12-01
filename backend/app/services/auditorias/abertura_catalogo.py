@@ -21,6 +21,10 @@ def listar_catalogo_para_abertura(
             titulo=item.titulo,
             descricao=item.descricao,
             peso=Decimal(item.peso),
+            teste_modelo=item.teste_modelo,
+            extensao_modelo=item.extensao_modelo,
+            criterio_modelo=item.criterio_modelo,
+            observacao_modelo=item.observacao_modelo,
         )
         for item in itens
     ]
@@ -29,12 +33,17 @@ def listar_catalogo_para_abertura(
 def montar_atividade_a_partir_catalogo(
     origem: CatalogoAtividadeAbertura,
 ) -> AtividadeAuditoria:
+    testes = origem.teste_modelo if origem.teste_modelo is not None else origem.descricao
+    extensao = origem.extensao_modelo[:200] if origem.extensao_modelo is not None else None
     return AtividadeAuditoria(
         catalogo_atividade_id=origem.catalogo_atividade_id,
         catalogo_atividade_uuid=origem.catalogo_atividade_uuid,
         peso_catalogo=origem.peso,
         atividade_desc=origem.titulo[:300],
-        testes_realizados=origem.descricao,
+        testes_realizados=testes,
+        extensao_exames=extensao,
+        criterio_amostragem=origem.criterio_modelo,
+        observacao_resumo=origem.observacao_modelo,
         situacao=SituacaoAtividade.PENDENTE,
         nao_realizada_nesta_visita=False,
     )
@@ -74,6 +83,10 @@ def montar_atividades_de_catalogo_ids(
                 titulo=item.titulo,
                 descricao=item.descricao,
                 peso=item.peso,
+                teste_modelo=item.teste_modelo,
+                extensao_modelo=item.extensao_modelo,
+                criterio_modelo=item.criterio_modelo,
+                observacao_modelo=item.observacao_modelo,
             )
         )
         for item in itens
