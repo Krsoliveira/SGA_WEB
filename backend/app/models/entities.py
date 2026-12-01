@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Enum,
@@ -369,6 +370,8 @@ class Auditoria(Base):
     )
     notas_revisao: Mapped[str | None] = mapped_column(Text, nullable=True)
     contexto_apresentacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    texto_introdutorio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sugestoes_orientacoes: Mapped[str | None] = mapped_column(Text, nullable=True)
     plano_descricao_acoes: Mapped[str | None] = mapped_column(Text, nullable=True)
     plano_prazo_alvo: Mapped[date | None] = mapped_column(Date, nullable=True)
     plano_responsavel: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -418,10 +421,40 @@ class Auditoria(Base):
         cascade="all, delete-orphan",
         order_by="AnexoAuditoria.id",
     )
+    vinculos_equipe: Mapped[list["AuditoriaColaborador"]] = relationship(
+        "AuditoriaColaborador",
+        cascade="all, delete-orphan",
+        order_by="AuditoriaColaborador.usuario_id",
+    )
+
+
+class AuditoriaColaborador(Base):
+    __tablename__ = "auditoria_colaboradores"
+
+    auditoria_id: Mapped[int] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        primary_key=True,
+        index=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    usuario: Mapped["Usuario"] = relationship("Usuario")
 
 
 class AtividadeAuditoria(Base):
     __tablename__ = "atividades_auditoria"
+    __table_args__ = (
+        CheckConstraint(
+            "horas_gastas IS NULL OR horas_gastas >= 0",
+            name="ck_atividade_horas_gastas_nao_negativas",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     auditoria_id: Mapped[int] = mapped_column(
@@ -459,6 +492,8 @@ class AtividadeAuditoria(Base):
     )
     periodo_inicio: Mapped[date | None] = mapped_column(Date, nullable=True)
     periodo_fim: Mapped[date | None] = mapped_column(Date, nullable=True)
+    periodo_abrangido: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    horas_gastas: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
     extensao_exames: Mapped[str | None] = mapped_column(String(200), nullable=True)
     criterio_amostragem: Mapped[str | None] = mapped_column(Text, nullable=True)
     criado_em: Mapped[datetime] = mapped_column(
