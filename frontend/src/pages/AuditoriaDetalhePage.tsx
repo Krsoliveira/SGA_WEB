@@ -164,7 +164,7 @@ export function AuditoriaDetalhePage() {
       {a.status === 'EM_ELABORACAO' && token && (
         <IncluirAtividadesCatalogoSection token={token} auditoriaId={a.id} />
       )}
-      <AtividadesAuditoriaSection token={token!} auditoria={a} />
+      <AtividadesAuditoriaSection token={token!} auditoria={a} role={usuario?.role} />
       {a.status === 'EM_ELABORACAO' && token && (
         <NovaAtividadeForm token={token} auditoriaId={a.id} />
       )}
