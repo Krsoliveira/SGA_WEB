@@ -57,3 +57,11 @@ class SituacaoPendencia(StrEnum):
     EM_ANDAMENTO = "EM_ANDAMENTO"
     SOLUCIONADA = "SOLUCIONADA"
     REINCIDENTE = "REINCIDENTE"
+
+
+class SituacaoCronograma(StrEnum):
+    PLANEJADA = "PLANEJADA"
+    EM_EXECUCAO = "EM_EXECUCAO"
+    REALIZADA = "REALIZADA"
+    ADIADA = "ADIADA"
+    CANCELADA = "CANCELADA"

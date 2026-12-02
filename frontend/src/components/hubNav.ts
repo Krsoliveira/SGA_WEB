@@ -1,5 +1,6 @@
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined'
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined'
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined'
 import PendingActionsOutlinedIcon from '@mui/icons-material/PendingActionsOutlined'
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined'
@@ -33,6 +34,12 @@ export const HUB_NAV_SECOES: { titulo: string; itens: HubNavItem[] }[] = [
         para: '/gestao/pendencias',
         icone: PendingActionsOutlinedIcon,
         prefixoAtivo: '/gestao/pendencias',
+      },
+      {
+        rotulo: 'Planejamento e Cronograma',
+        para: '/gestao/planejamento',
+        icone: CalendarMonthOutlinedIcon,
+        prefixoAtivo: '/gestao/planejamento',
       },
     ],
   },

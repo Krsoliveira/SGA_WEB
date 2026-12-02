@@ -409,3 +409,92 @@ export interface PaginaResponse<T> {
   size: number
   total_pages: number
 }
+
+export type SituacaoCronograma =
+  | 'PLANEJADA'
+  | 'EM_EXECUCAO'
+  | 'REALIZADA'
+  | 'ADIADA'
+  | 'CANCELADA'
+
+export interface LinhaPlanejamentoAnualOutput {
+  filial_id: number
+  filial_codigo: number
+  filial_nome: string
+  filial_uf: string | null
+  ano: number
+  t1_planejado: number
+  t1_realizado: number
+  t2_planejado: number
+  t2_realizado: number
+  t3_planejado: number
+  t3_realizado: number
+  t4_planejado: number
+  t4_realizado: number
+  total_planejado: number
+  total_realizado: number
+  percentual_execucao: number | string
+  observacao: string | null
+}
+
+export interface MatrizPlanejamentoAnualOutput {
+  ano: number
+  total_planejado: number
+  total_realizado: number
+  percentual_execucao: number | string
+  itens: LinhaPlanejamentoAnualOutput[]
+}
+
+export interface PlanejamentoAnualMetaBody {
+  t1_planejado: number
+  t2_planejado: number
+  t3_planejado: number
+  t4_planejado: number
+  observacao?: string | null
+}
+
+export interface CronogramaVisitaOutput {
+  id: number
+  ano: number
+  trimestre: number
+  filial_id: number
+  filial_nome: string
+  auditor_lider_id: number | null
+  auditor_lider_nome: string | null
+  auditoria_id: number | null
+  auditoria_codigo: string | null
+  data_inicio_prevista: string
+  data_fim_prevista: string
+  dias_uteis_previstos: number
+  data_inicio_realizada: string | null
+  data_fim_realizada: string | null
+  dias_uteis_realizados: number | null
+  situacao: SituacaoCronograma
+  observacao: string | null
+  criado_por_id: number
+  criado_em: string
+  atualizado_em: string
+}
+
+export interface CronogramaVisitaCreateBody {
+  filial_id: number
+  auditor_lider_id?: number | null
+  auditoria_id?: number | null
+  data_inicio_prevista: string
+  data_fim_prevista: string
+  dias_uteis_previstos?: number | null
+  observacao?: string | null
+}
+
+export interface CronogramaVisitaUpdateBody {
+  auditor_lider_id?: number | null
+  auditoria_id?: number | null
+  data_inicio_prevista?: string | null
+  data_fim_prevista?: string | null
+  dias_uteis_previstos?: number | null
+  data_inicio_realizada?: string | null
+  data_fim_realizada?: string | null
+  dias_uteis_realizados?: number | null
+  situacao?: SituacaoCronograma | null
+  observacao?: string | null
+}
