@@ -300,6 +300,8 @@ class DashboardResumoOutput(BaseModel):
     pendente_revisao: int
     aprovado: int
     concluido: int
+    pendencias_abertas: int = 0
+    total_recuperado: Decimal = Decimal("0.00")
 
 
 def montar_resumo(auditoria: Auditoria) -> AuditoriaResumoOutput:

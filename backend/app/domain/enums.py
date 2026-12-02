@@ -50,3 +50,10 @@ class SituacaoAnotacaoRevisao(StrEnum):
     ABERTA = "ABERTA"
     RESPONDIDA = "RESPONDIDA"
     SANADA = "SANADA"
+
+
+class SituacaoPendencia(StrEnum):
+    ABERTA = "ABERTA"
+    EM_ANDAMENTO = "EM_ANDAMENTO"
+    SOLUCIONADA = "SOLUCIONADA"
+    REINCIDENTE = "REINCIDENTE"

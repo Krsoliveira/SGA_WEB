@@ -1,4 +1,6 @@
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined'
 import AddIcon from '@mui/icons-material/Add'
+import PendingActionsOutlinedIcon from '@mui/icons-material/PendingActionsOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -27,14 +29,15 @@ import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
 import { NovaAuditoriaDialog } from '../components/NovaAuditoriaDialog'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
-import type { DashboardResumo, StatusAuditoria } from '../types/api'
+import type { StatusAuditoria } from '../types/api'
 import { TAMANHO_PAGINA_AUDITORIAS } from '../utils/auditoriasQuery'
-import { formatarData, formatarInteiro, formatarNota } from '../utils/formatacao'
+import { formatarData, formatarInteiro, formatarMoedaBrl, formatarNota } from '../utils/formatacao'
 import { metaStatusAuditoria } from '../utils/statusAuditoria'
 
 type FiltroStatus = StatusAuditoria | 'TODOS'
+type ChaveKpiStatus = 'total' | 'em_elaboracao' | 'pendente_revisao' | 'aprovado' | 'concluido'
 
-const KPI: { k: FiltroStatus; t: string; c: keyof DashboardResumo | null }[] = [
+const KPI: { k: FiltroStatus; t: string; c: ChaveKpiStatus }[] = [
   { k: 'TODOS', t: 'Total', c: 'total' },
   { k: 'EM_ELABORACAO', t: 'Em elaboração', c: 'em_elaboracao' },
   { k: 'PENDENTE_REVISAO', t: 'Pendente', c: 'pendente_revisao' },
@@ -174,13 +177,53 @@ export function DashboardPage() {
                 <Typography variant="body2" color="text.secondary">
                   {t}
                 </Typography>
-                <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                  {formatarInteiro(c && resumo.data ? resumo.data[c] : 0)}
+                <Typography variant="h5" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  {formatarInteiro(resumo.data ? resumo.data[c] : 0)}
                 </Typography>
               </CardContent>
             </CardActionArea>
           </Card>
         ))}
+      </Box>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 2,
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+          mb: 3,
+        }}
+      >
+        <Card variant="outlined">
+          <CardActionArea onClick={() => navigate('/gestao/pendencias')}>
+            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              <Box>
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                  Pendências em aberto
+                </Typography>
+                <Typography variant="h5" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  {formatarInteiro(resumo.data?.pendencias_abertas ?? 0)}
+                </Typography>
+              </Box>
+              <PendingActionsOutlinedIcon color="warning" fontSize="large" />
+            </CardContent>
+          </CardActionArea>
+        </Card>
+        <Card variant="outlined">
+          <CardActionArea onClick={() => navigate('/gestao/pendencias?aba=recuperacoes')}>
+            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              <Box>
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+                  Total recuperado
+                </Typography>
+                <Typography variant="h5" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  {formatarMoedaBrl(resumo.data?.total_recuperado ?? 0)}
+                </Typography>
+              </Box>
+              <AccountBalanceWalletOutlinedIcon color="success" fontSize="large" />
+            </CardContent>
+          </CardActionArea>
+        </Card>
       </Box>
 
       <Paper sx={{ overflow: 'hidden' }}>
