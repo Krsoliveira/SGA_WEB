@@ -26,6 +26,7 @@ from app.domain.enums import (
     Role,
     SituacaoAnotacaoRevisao,
     SituacaoAtividade,
+    SituacaoPendencia,
     StatusAuditoria,
     StatusPOP,
     TipoBlocoPOP,
@@ -625,3 +626,105 @@ class TrilhaAuditoria(Base):
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class PendenciaUnidade(Base):
+    """Pendência operacional vinculada a uma filial e originada em uma auditoria."""
+
+    __tablename__ = "pendencias_unidade"
+    __table_args__ = (
+        CheckConstraint(
+            "situacao IN ('ABERTA', 'EM_ANDAMENTO', 'SOLUCIONADA', 'REINCIDENTE')",
+            name="ck_pend_situacao",
+        ),
+        Index("ix_pend_filial_situacao", "filial_id", "situacao"),
+        Index("ix_pend_auditoria_origem", "auditoria_origem_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    auditoria_origem_id: Mapped[int] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    atividade_origem_id: Mapped[int | None] = mapped_column(
+        ForeignKey("atividades_auditoria.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    auditoria_solucao_id: Mapped[int | None] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    descricao: Mapped[str] = mapped_column(Text, nullable=False)
+    evolucao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    situacao: Mapped[SituacaoPendencia] = mapped_column(
+        Enum(SituacaoPendencia, native_enum=False, length=20),
+        default=SituacaoPendencia.ABERTA,
+        nullable=False,
+    )
+    reincidente: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    data_solucao: Mapped[date | None] = mapped_column(Date, nullable=True)
+    criado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    filial: Mapped["Filial"] = relationship("Filial", foreign_keys=[filial_id])
+    auditoria_origem: Mapped["Auditoria"] = relationship(
+        "Auditoria", foreign_keys=[auditoria_origem_id]
+    )
+    auditoria_solucao: Mapped["Auditoria | None"] = relationship(
+        "Auditoria", foreign_keys=[auditoria_solucao_id]
+    )
+    criado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[criado_por_id])
+
+
+class RecuperacaoFinanceira(Base):
+    """Registro de valor financeiro recuperado durante ou em decorrência de uma auditoria."""
+
+    __tablename__ = "recuperacoes_financeiras"
+    __table_args__ = (
+        CheckConstraint("valor > 0", name="ck_rec_valor_positivo"),
+        Index("ix_rec_auditoria_id", "auditoria_id"),
+        Index("ix_rec_filial_data", "filial_id", "data_recuperacao"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    auditoria_id: Mapped[int] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    atividade_id: Mapped[int | None] = mapped_column(
+        ForeignKey("atividades_auditoria.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    valor: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    data_recuperacao: Mapped[date] = mapped_column(Date, nullable=False)
+    descricao: Mapped[str] = mapped_column(Text, nullable=False)
+    registrado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    filial: Mapped["Filial"] = relationship("Filial", foreign_keys=[filial_id])
+    auditoria: Mapped["Auditoria"] = relationship("Auditoria", foreign_keys=[auditoria_id])
+    registrado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[registrado_por_id])
