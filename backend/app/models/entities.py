@@ -26,6 +26,7 @@ from app.domain.enums import (
     Role,
     SituacaoAnotacaoRevisao,
     SituacaoAtividade,
+    SituacaoCronograma,
     SituacaoPendencia,
     StatusAuditoria,
     StatusPOP,
@@ -728,3 +729,118 @@ class RecuperacaoFinanceira(Base):
     filial: Mapped["Filial"] = relationship("Filial", foreign_keys=[filial_id])
     auditoria: Mapped["Auditoria"] = relationship("Auditoria", foreign_keys=[auditoria_id])
     registrado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[registrado_por_id])
+
+
+class PlanejamentoAnualUnidade(Base):
+    """Meta anual de auditorias planejadas por filial e trimestre."""
+
+    __tablename__ = "planejamento_anual_unidade"
+    __table_args__ = (
+        UniqueConstraint("ano", "filial_id", name="uq_plan_ano_filial"),
+        CheckConstraint("ano BETWEEN 2020 AND 2100", name="ck_plan_ano"),
+        CheckConstraint("t1_planejado >= 0", name="ck_plan_t1_nao_negativo"),
+        CheckConstraint("t2_planejado >= 0", name="ck_plan_t2_nao_negativo"),
+        CheckConstraint("t3_planejado >= 0", name="ck_plan_t3_nao_negativo"),
+        CheckConstraint("t4_planejado >= 0", name="ck_plan_t4_nao_negativo"),
+        Index("ix_plan_ano", "ano"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ano: Mapped[int] = mapped_column(Integer, nullable=False)
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    t1_planejado: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    t2_planejado: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    t3_planejado: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    t4_planejado: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    observacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    atualizado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    filial: Mapped["Filial"] = relationship("Filial", foreign_keys=[filial_id])
+    atualizado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[atualizado_por_id])
+
+
+class CronogramaVisita(Base):
+    """Agendamento e acompanhamento de visitas de auditoria no cronograma."""
+
+    __tablename__ = "cronograma_visitas"
+    __table_args__ = (
+        CheckConstraint("ano BETWEEN 2020 AND 2100", name="ck_cron_ano"),
+        CheckConstraint("trimestre BETWEEN 1 AND 4", name="ck_cron_trimestre"),
+        CheckConstraint(
+            "situacao IN ('PLANEJADA', 'EM_EXECUCAO', 'REALIZADA', 'ADIADA', 'CANCELADA')",
+            name="ck_cron_situacao",
+        ),
+        CheckConstraint(
+            "data_fim_prevista >= data_inicio_prevista",
+            name="ck_cron_datas_previstas",
+        ),
+        CheckConstraint("dias_uteis_previstos >= 1", name="ck_cron_dias_uteis_previstos"),
+        CheckConstraint(
+            "data_inicio_realizada IS NULL OR data_fim_realizada IS NULL "
+            "OR data_fim_realizada >= data_inicio_realizada",
+            name="ck_cron_datas_realizadas",
+        ),
+        CheckConstraint(
+            "dias_uteis_realizados IS NULL OR dias_uteis_realizados >= 1",
+            name="ck_cron_dias_uteis_realizados",
+        ),
+        Index("ix_cron_ano_trimestre", "ano", "trimestre"),
+        Index("ix_cron_filial_ano", "filial_id", "ano"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ano: Mapped[int] = mapped_column(Integer, nullable=False)
+    trimestre: Mapped[int] = mapped_column(Integer, nullable=False)
+    filial_id: Mapped[int] = mapped_column(
+        ForeignKey("filiais.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    auditor_lider_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    auditoria_id: Mapped[int | None] = mapped_column(
+        ForeignKey("auditorias.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    data_inicio_prevista: Mapped[date] = mapped_column(Date, nullable=False)
+    data_fim_prevista: Mapped[date] = mapped_column(Date, nullable=False)
+    dias_uteis_previstos: Mapped[int] = mapped_column(Integer, nullable=False)
+    data_inicio_realizada: Mapped[date | None] = mapped_column(Date, nullable=True)
+    data_fim_realizada: Mapped[date | None] = mapped_column(Date, nullable=True)
+    dias_uteis_realizados: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    situacao: Mapped[SituacaoCronograma] = mapped_column(
+        Enum(SituacaoCronograma, native_enum=False, length=20),
+        default=SituacaoCronograma.PLANEJADA,
+        nullable=False,
+    )
+    observacao: Mapped[str | None] = mapped_column(Text, nullable=True)
+    criado_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    filial: Mapped["Filial"] = relationship("Filial", foreign_keys=[filial_id])
+    auditor_lider: Mapped["Usuario | None"] = relationship(
+        "Usuario", foreign_keys=[auditor_lider_id]
+    )
+    auditoria: Mapped["Auditoria | None"] = relationship("Auditoria", foreign_keys=[auditoria_id])
+    criado_por: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[criado_por_id])

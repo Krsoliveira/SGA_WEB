@@ -37,6 +37,11 @@ const PendenciasRecuperacoesPage = lazy(() =>
     default: m.PendenciasRecuperacoesPage,
   })),
 )
+const PlanejamentoCronogramaPage = lazy(() =>
+  import('../pages/PlanejamentoCronogramaPage').then((m) => ({
+    default: m.PlanejamentoCronogramaPage,
+  })),
+)
 
 function Protected() {
   const { token, usuario, carregando } = useAuth()
@@ -60,6 +65,7 @@ export function AppRouter() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
           <Route path="/gestao/pendencias" element={<PendenciasRecuperacoesPage />} />
+          <Route path="/gestao/planejamento" element={<PlanejamentoCronogramaPage />} />
           <Route path="/perfil/senha" element={<PerfilSenhaPage />} />
           <Route element={<GestorRoute />}>
             <Route path="/admin/filiais" element={<FiliaisPage />} />
