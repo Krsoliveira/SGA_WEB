@@ -7,6 +7,7 @@ from app.api.v1.cadastros import router as cadastros_router
 from app.api.v1.gestao_siai import router as gestao_siai_router
 from app.api.v1.health import router as health_router
 from app.api.v1.identidade import router as identidade_router
+from app.api.v1.planejamento import router as planejamento_router
 from app.api.v1.pops import router as pops_router
 from app.api.v1.usuarios import router as usuarios_router
 from app.core.config import Settings, get_settings
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(pops_router)
     api_v1.include_router(auditorias_router)
     api_v1.include_router(gestao_siai_router)
+    api_v1.include_router(planejamento_router)
     app.include_router(api_v1)
 
     return app
