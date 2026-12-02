@@ -95,7 +95,17 @@ const auditoriaBase: AuditoriaDetalhe = {
       recomendacao: null,
     },
   ],
-  anexos: [],
+  anexos: [
+    {
+      id: 70,
+      auditoria_id: 42,
+      enviado_por_id: 1,
+      nome_original: 'comprovante-caixa.pdf',
+      content_type: 'application/pdf',
+      tamanho_bytes: 2048,
+      criado_em: '2026-03-01T12:00:00Z',
+    },
+  ],
 }
 
 const historicoVisitasMockData: HistoricoVisitasAtividadeOutput = {
@@ -138,6 +148,28 @@ const atualizarAtividadeMock = vi.fn(
     auditoriaBase,
 )
 const obterHistoricoVisitasAtividadeMock = vi.fn(async () => historicoVisitasMockData)
+const baixarPdfAuditoriaMock = vi.fn(
+  async (_token: string, _auditoriaId: number) =>
+    new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+)
+const enviarAnexoAuditoriaMock = vi.fn(
+  async (_token: string, _auditoriaId: number, arquivo: File) => ({
+    id: 77,
+    auditoria_id: 42,
+    enviado_por_id: 1,
+    nome_original: arquivo.name,
+    content_type: arquivo.type || 'application/pdf',
+    tamanho_bytes: arquivo.size,
+    criado_em: '2026-03-02T12:00:00Z',
+  }),
+)
+const baixarAnexoAuditoriaMock = vi.fn(
+  async (_token: string, _auditoriaId: number, _anexoId: number) =>
+    new Blob(['conteudo'], { type: 'application/pdf' }),
+)
+const removerAnexoAuditoriaMock = vi.fn(
+  async (_token: string, _auditoriaId: number, _anexoId: number) => undefined,
+)
 
 vi.mock('../api/auditorias', () => ({
   obterAuditoria: () => obterAuditoriaMock(),
@@ -161,6 +193,14 @@ vi.mock('../api/auditorias', () => ({
   rejeitarAuditoria: vi.fn(async () => auditoriaBase),
   concluirAuditoria: vi.fn(async () => auditoriaBase),
   obterHistoricoVisitasAtividade: () => obterHistoricoVisitasAtividadeMock(),
+  baixarPdfAuditoria: (token: string, auditoriaId: number) =>
+    baixarPdfAuditoriaMock(token, auditoriaId),
+  enviarAnexoAuditoria: (token: string, auditoriaId: number, arquivo: File) =>
+    enviarAnexoAuditoriaMock(token, auditoriaId, arquivo),
+  baixarAnexoAuditoria: (token: string, auditoriaId: number, anexoId: number) =>
+    baixarAnexoAuditoriaMock(token, auditoriaId, anexoId),
+  removerAnexoAuditoria: (token: string, auditoriaId: number, anexoId: number) =>
+    removerAnexoAuditoriaMock(token, auditoriaId, anexoId),
 }))
 
 vi.mock('../api/usuarios', () => ({
@@ -338,5 +378,62 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
+  })
+
+  it('dispara download do PDF Executivo SIAI pelo botão no cabeçalho', async () => {
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:pdf-executivo')
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderPage()
+
+    const botaoPdf = await screen.findByRole('button', { name: /Baixar PDF Executivo/i })
+    await user.click(botaoPdf)
+
+    await waitFor(() => {
+      expect(baixarPdfAuditoriaMock).toHaveBeenCalledWith('token-teste', 42)
+      expect(createUrlSpy).toHaveBeenCalled()
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:pdf-executivo')
+    })
+
+    createUrlSpy.mockRestore()
+    revokeUrlSpy.mockRestore()
+  })
+
+  it('lista evidências, baixa anexo autenticado, envia arquivo e remove com confirmação', async () => {
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:anexo-70')
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('comprovante-caixa.pdf')).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Baixar evidência comprovante-caixa.pdf' }),
+    )
+    await waitFor(() => {
+      expect(baixarAnexoAuditoriaMock).toHaveBeenCalledWith('token-teste', 42, 70)
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:anexo-70')
+    })
+
+    const inputArquivo = screen.getByLabelText('Selecionar arquivo de evidência')
+    const arquivoTeste = new File(['%PDF-1.4'], 'nova-evidencia.pdf', {
+      type: 'application/pdf',
+    })
+    await user.upload(inputArquivo, arquivoTeste)
+    await waitFor(() => {
+      expect(enviarAnexoAuditoriaMock).toHaveBeenCalledWith('token-teste', 42, arquivoTeste)
+    })
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remover evidência comprovante-caixa.pdf' }),
+    )
+    const dialogRemover = await screen.findByRole('dialog', { name: 'Remover evidência' })
+    await user.click(within(dialogRemover).getByRole('button', { name: 'Confirmar remoção' }))
+    await waitFor(() => {
+      expect(removerAnexoAuditoriaMock).toHaveBeenCalledWith('token-teste', 42, 70)
+    })
+
+    createUrlSpy.mockRestore()
+    revokeUrlSpy.mockRestore()
   })
 })

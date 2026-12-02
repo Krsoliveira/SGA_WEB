@@ -1,3 +1,4 @@
+import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -6,10 +7,13 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
-import { obterAuditoria } from '../api/auditorias'
+import { baixarPdfAuditoria, obterAuditoria } from '../api/auditorias'
+import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
+import { AnexosAuditoriaSection } from '../components/auditoria/AnexosAuditoriaSection'
 import { AtividadesAuditoriaSection } from '../components/auditoria/AtividadesAuditoriaSection'
 import { CapaEquipeSection } from '../components/auditoria/CapaEquipeSection'
 import { IncluirAtividadesCatalogoSection } from '../components/auditoria/IncluirAtividadesCatalogoSection'
@@ -18,6 +22,7 @@ import { ComparativoVisitaSection } from '../components/auditoria/ComparativoVis
 import { PlanoAcaoSection } from '../components/auditoria/PlanoAcaoSection'
 import { WorkflowAuditoriaSection } from '../components/auditoria/WorkflowAuditoriaSection'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
+import { salvarBlobComoArquivo } from '../utils/download'
 import { formatarData, formatarNota } from '../utils/formatacao'
 
 export function AuditoriaDetalhePage() {
@@ -25,6 +30,8 @@ export function AuditoriaDetalhePage() {
   const auditoriaId = Number(id)
   const idInvalido = !Number.isFinite(auditoriaId) || auditoriaId <= 0
   const { token, usuario } = useAuth()
+  const [baixandoPdf, setBaixandoPdf] = useState(false)
+  const [erroPdf, setErroPdf] = useState<string | null>(null)
 
   const detalhe = useQuery({
     queryKey: ['auditoria', auditoriaId],
@@ -64,6 +71,22 @@ export function AuditoriaDetalhePage() {
 
   const a = detalhe.data
 
+  async function aoBaixarPdf() {
+    if (!token) return
+    setErroPdf(null)
+    setBaixandoPdf(true)
+    try {
+      const blob = await baixarPdfAuditoria(token, a.id)
+      salvarBlobComoArquivo(blob, `Relatorio-${a.codigo_relatorio}.pdf`)
+    } catch (err) {
+      const msg =
+        err instanceof ApiError && err.message ? err.message : 'Falha ao gerar o PDF executivo.'
+      setErroPdf(msg)
+    } finally {
+      setBaixandoPdf(false)
+    }
+  }
+
   return (
     <AppShell>
       <Button component={RouterLink} to="/" size="small" sx={{ mb: 2 }}>
@@ -82,6 +105,15 @@ export function AuditoriaDetalhePage() {
           Relatório {a.codigo_relatorio}
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<PictureAsPdfOutlinedIcon />}
+            disabled={baixandoPdf || !token}
+            onClick={() => void aoBaixarPdf()}
+          >
+            {baixandoPdf ? 'Gerando PDF...' : 'Baixar PDF Executivo'}
+          </Button>
           {a.nota_final != null && (
             <Chip
               label={`Nota ${formatarNota(a.nota_final)}`}
@@ -93,6 +125,11 @@ export function AuditoriaDetalhePage() {
           <StatusAuditoriaBadge status={a.status} />
         </Box>
       </Box>
+      {erroPdf && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErroPdf(null)}>
+          {erroPdf}
+        </Alert>
+      )}
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Typography variant="body2" color="text.secondary">
           Filial: {a.filial_nome} · Categoria: {a.categoria_nome}
@@ -132,6 +169,7 @@ export function AuditoriaDetalhePage() {
         <NovaAtividadeForm token={token} auditoriaId={a.id} />
       )}
       <PlanoAcaoSection token={token!} auditoria={a} />
+      {token && <AnexosAuditoriaSection token={token} auditoria={a} />}
     </AppShell>
   )
 }
