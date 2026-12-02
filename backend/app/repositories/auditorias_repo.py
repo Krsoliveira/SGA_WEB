@@ -9,6 +9,7 @@ from app.domain.enums import Role, StatusAuditoria, StatusPOP
 from app.models.entities import (
     POP,
     AnexoAuditoria,
+    AtividadeAnotacaoRevisao,
     AtividadeAuditoria,
     Auditoria,
     AuditoriaColaborador,
@@ -86,7 +87,7 @@ def buscar_auditoria_completa(session: Session, auditoria_id: int) -> Auditoria 
     stmt = (
         select(Auditoria)
         .options(
-            selectinload(Auditoria.atividades),
+            selectinload(Auditoria.atividades).selectinload(AtividadeAuditoria.anotacoes_revisao),
             selectinload(Auditoria.anexos),
             selectinload(Auditoria.categoria),
             selectinload(Auditoria.filial),
@@ -131,6 +132,46 @@ def buscar_atividade(session: Session, atividade_id: int) -> AtividadeAuditoria 
 
 def buscar_anexo(session: Session, anexo_id: int) -> AnexoAuditoria | None:
     return session.get(AnexoAuditoria, anexo_id)
+
+
+def listar_anotacoes_atividade_paginado(
+    session: Session,
+    *,
+    atividade_id: int,
+    page: int = 1,
+    size: int = DEFAULT_PAGE_SIZE,
+) -> PaginaResultado[AtividadeAnotacaoRevisao]:
+    stmt = (
+        select(AtividadeAnotacaoRevisao)
+        .options(
+            selectinload(AtividadeAnotacaoRevisao.revisor),
+            selectinload(AtividadeAnotacaoRevisao.respondido_por),
+            selectinload(AtividadeAnotacaoRevisao.lido_por),
+        )
+        .where(AtividadeAnotacaoRevisao.atividade_id == atividade_id)
+        .order_by(
+            AtividadeAnotacaoRevisao.criado_em.desc(),
+            AtividadeAnotacaoRevisao.id.desc(),
+        )
+    )
+    return paginar_consulta(session, stmt, page=page, size=size)
+
+
+def buscar_anotacao_por_id(
+    session: Session,
+    anotacao_id: int,
+) -> AtividadeAnotacaoRevisao | None:
+    stmt = (
+        select(AtividadeAnotacaoRevisao)
+        .options(
+            selectinload(AtividadeAnotacaoRevisao.revisor),
+            selectinload(AtividadeAnotacaoRevisao.respondido_por),
+            selectinload(AtividadeAnotacaoRevisao.lido_por),
+        )
+        .where(AtividadeAnotacaoRevisao.id == anotacao_id)
+        .execution_options(populate_existing=True)
+    )
+    return session.scalar(stmt)
 
 
 def listar_pops_publicados_com_passos(session: Session, categoria_id: int) -> list[POP]:
