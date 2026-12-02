@@ -8,6 +8,9 @@ from app.domain.enums import StatusAuditoria
 from app.repositories.query_utils import DEFAULT_PAGE_SIZE
 from app.schemas.auditorias import (
     AnexoOutput,
+    AnotacaoRevisaoCreateRequest,
+    AnotacaoRevisaoOutput,
+    AnotacaoRevisaoResponderRequest,
     AprovarAuditoriaRequest,
     AtividadeCatalogoIncluirRequest,
     AtividadeCreateRequest,
@@ -23,6 +26,7 @@ from app.schemas.auditorias import (
     ItemComparativoVisitaOutput,
     PlanoAcaoUpdateRequest,
     RejeitarAuditoriaRequest,
+    montar_anotacao_output,
     montar_detalhe,
     montar_resumo,
 )
@@ -40,6 +44,7 @@ router = APIRouter(tags=["Auditorias"])
 AuditoriaId = Annotated[int, Path(gt=0)]
 AtividadeId = Annotated[int, Path(gt=0)]
 AnexoId = Annotated[int, Path(gt=0)]
+AnotacaoId = Annotated[int, Path(gt=0)]
 
 
 @router.get("/dashboard/resumo", response_model=DashboardResumoOutput)
@@ -325,6 +330,119 @@ def delete_atividade(
     auditorias_service.remover_atividade(
         session, ator=usuario_atual, auditoria_id=auditoria_id, atividade_id=atividade_id
     )
+
+
+@router.get(
+    "/auditorias/{auditoria_id}/atividades/{atividade_id}/anotacoes",
+    response_model=PaginaResponse[AnotacaoRevisaoOutput],
+)
+def get_anotacoes_atividade(
+    auditoria_id: AuditoriaId,
+    atividade_id: AtividadeId,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+) -> PaginaResponse[AnotacaoRevisaoOutput]:
+    resultado = auditorias_service.listar_anotacoes_atividade(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        atividade_id=atividade_id,
+        page=page,
+        size=size,
+    )
+    return PaginaResponse.from_resultado(
+        resultado,
+        [montar_anotacao_output(anot) for anot in resultado.items],
+    )
+
+
+@router.post(
+    "/auditorias/{auditoria_id}/atividades/{atividade_id}/anotacoes",
+    response_model=AnotacaoRevisaoOutput,
+    status_code=status.HTTP_201_CREATED,
+)
+def post_anotacao_atividade(
+    auditoria_id: AuditoriaId,
+    atividade_id: AtividadeId,
+    dados: AnotacaoRevisaoCreateRequest,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AnotacaoRevisaoOutput:
+    anotacao = auditorias_service.criar_anotacao_revisao(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        atividade_id=atividade_id,
+        dados=dados,
+    )
+    return montar_anotacao_output(anotacao)
+
+
+@router.patch(
+    "/auditorias/{auditoria_id}/atividades/{atividade_id}/anotacoes/{anotacao_id}/responder",
+    response_model=AnotacaoRevisaoOutput,
+)
+def patch_responder_anotacao_atividade(
+    auditoria_id: AuditoriaId,
+    atividade_id: AtividadeId,
+    anotacao_id: AnotacaoId,
+    dados: AnotacaoRevisaoResponderRequest,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AnotacaoRevisaoOutput:
+    anotacao = auditorias_service.responder_anotacao_revisao(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        atividade_id=atividade_id,
+        anotacao_id=anotacao_id,
+        dados=dados,
+    )
+    return montar_anotacao_output(anotacao)
+
+
+@router.post(
+    "/auditorias/{auditoria_id}/atividades/{atividade_id}/anotacoes/{anotacao_id}/sanar",
+    response_model=AnotacaoRevisaoOutput,
+)
+def post_sanar_anotacao_atividade(
+    auditoria_id: AuditoriaId,
+    atividade_id: AtividadeId,
+    anotacao_id: AnotacaoId,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AnotacaoRevisaoOutput:
+    anotacao = auditorias_service.sanar_anotacao_revisao(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        atividade_id=atividade_id,
+        anotacao_id=anotacao_id,
+    )
+    return montar_anotacao_output(anotacao)
+
+
+@router.post(
+    "/auditorias/{auditoria_id}/atividades/{atividade_id}/anotacoes/{anotacao_id}/marcar-lida",
+    response_model=AnotacaoRevisaoOutput,
+)
+def post_marcar_anotacao_lida(
+    auditoria_id: AuditoriaId,
+    atividade_id: AtividadeId,
+    anotacao_id: AnotacaoId,
+    usuario_atual: CurrentUserDep,
+    session: DbSessionDep,
+) -> AnotacaoRevisaoOutput:
+    anotacao = auditorias_service.marcar_anotacao_lida(
+        session,
+        ator=usuario_atual,
+        auditoria_id=auditoria_id,
+        atividade_id=atividade_id,
+        anotacao_id=anotacao_id,
+    )
+    return montar_anotacao_output(anotacao)
 
 
 @router.post(

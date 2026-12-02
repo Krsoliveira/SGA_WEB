@@ -44,3 +44,9 @@ class TipoBlocoPOP(StrEnum):
     TEXTO = "TEXTO"
     ALERTA = "ALERTA"
     TITULO_SECAO = "TITULO_SECAO"
+
+
+class SituacaoAnotacaoRevisao(StrEnum):
+    ABERTA = "ABERTA"
+    RESPONDIDA = "RESPONDIDA"
+    SANADA = "SANADA"

@@ -2,6 +2,7 @@ from app.models.base import Base
 from app.models.entities import (
     POP,
     AnexoAuditoria,
+    AtividadeAnotacaoRevisao,
     AtividadeAuditoria,
     Auditoria,
     AuditoriaColaborador,
@@ -18,6 +19,7 @@ from app.models.entities import (
 
 __all__ = [
     "AnexoAuditoria",
+    "AtividadeAnotacaoRevisao",
     "AtividadeAuditoria",
     "Auditoria",
     "AuditoriaColaborador",

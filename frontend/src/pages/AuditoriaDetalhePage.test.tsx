@@ -3,7 +3,11 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AuditoriaDetalhe, HistoricoVisitasAtividadeOutput } from '../types/api'
+import type {
+  AnotacaoRevisaoOutput,
+  AuditoriaDetalhe,
+  HistoricoVisitasAtividadeOutput,
+} from '../types/api'
 import { AuditoriaDetalhePage } from './AuditoriaDetalhePage'
 
 vi.mock('../auth/useAuth', () => ({
@@ -84,6 +88,8 @@ const auditoriaBase: AuditoriaDetalhe = {
       observacao_resumo: 'Diferença de R$ 0,00 na contagem.',
       nao_conformidade: null,
       recomendacao: null,
+      anotacoes_abertas_count: 1,
+      anotacoes_nao_lidas_count: 1,
     },
     {
       id: 102,
@@ -171,6 +177,75 @@ const removerAnexoAuditoriaMock = vi.fn(
   async (_token: string, _auditoriaId: number, _anexoId: number) => undefined,
 )
 
+const anotacaoAbertaBase: AnotacaoRevisaoOutput = {
+  id: 501,
+  atividade_id: 101,
+  revisor_id: 1,
+  revisor_nome: 'Gestor Teste',
+  obs_revisor: 'Detalhar o critério de conferência dos malotes.',
+  obs_auditor: null,
+  respondido_por_id: null,
+  respondido_por_nome: null,
+  respondido_em: null,
+  situacao: 'ABERTA',
+  lido_por_id: null,
+  lido_por_nome: null,
+  lido_em: null,
+  criado_em: '2026-03-02T10:00:00Z',
+  atualizado_em: '2026-03-02T10:00:00Z',
+}
+
+const listarAnotacoesAtividadeMock = vi.fn(
+  async (_token: string, _auditoriaId: number, _atividadeId: number) => ({
+    items: [anotacaoAbertaBase],
+    total: 1,
+    page: 1,
+    size: 50,
+    total_pages: 1,
+  }),
+)
+const criarAnotacaoRevisaoMock = vi.fn(
+  async (_token: string, _auditoriaId: number, atividadeId: number, obs_revisor: string) => ({
+    ...anotacaoAbertaBase,
+    id: 502,
+    atividade_id: atividadeId,
+    obs_revisor,
+  }),
+)
+const responderAnotacaoRevisaoMock = vi.fn(
+  async (
+    _token: string,
+    _auditoriaId: number,
+    _atividadeId: number,
+    anotacaoId: number,
+    obs_auditor: string,
+  ) => ({
+    ...anotacaoAbertaBase,
+    id: anotacaoId,
+    obs_auditor,
+    respondido_por_id: 2,
+    respondido_por_nome: 'Marina Souza',
+    respondido_em: '2026-03-02T11:00:00Z',
+    situacao: 'RESPONDIDA' as const,
+  }),
+)
+const sanarAnotacaoRevisaoMock = vi.fn(
+  async (_token: string, _auditoriaId: number, _atividadeId: number, anotacaoId: number) => ({
+    ...anotacaoAbertaBase,
+    id: anotacaoId,
+    situacao: 'SANADA' as const,
+  }),
+)
+const marcarAnotacaoLidaMock = vi.fn(
+  async (_token: string, _auditoriaId: number, _atividadeId: number, anotacaoId: number) => ({
+    ...anotacaoAbertaBase,
+    id: anotacaoId,
+    lido_por_id: 1,
+    lido_por_nome: 'Gestor Teste',
+    lido_em: '2026-03-02T10:30:00Z',
+  }),
+)
+
 vi.mock('../api/auditorias', () => ({
   obterAuditoria: () => obterAuditoriaMock(),
   obterComparativoVisita: vi.fn(async () => ({
@@ -193,6 +268,33 @@ vi.mock('../api/auditorias', () => ({
   rejeitarAuditoria: vi.fn(async () => auditoriaBase),
   concluirAuditoria: vi.fn(async () => auditoriaBase),
   obterHistoricoVisitasAtividade: () => obterHistoricoVisitasAtividadeMock(),
+  listarAnotacoesAtividade: (token: string, auditoriaId: number, atividadeId: number) =>
+    listarAnotacoesAtividadeMock(token, auditoriaId, atividadeId),
+  criarAnotacaoRevisao: (
+    token: string,
+    auditoriaId: number,
+    atividadeId: number,
+    obs_revisor: string,
+  ) => criarAnotacaoRevisaoMock(token, auditoriaId, atividadeId, obs_revisor),
+  responderAnotacaoRevisao: (
+    token: string,
+    auditoriaId: number,
+    atividadeId: number,
+    anotacaoId: number,
+    obs_auditor: string,
+  ) => responderAnotacaoRevisaoMock(token, auditoriaId, atividadeId, anotacaoId, obs_auditor),
+  sanarAnotacaoRevisao: (
+    token: string,
+    auditoriaId: number,
+    atividadeId: number,
+    anotacaoId: number,
+  ) => sanarAnotacaoRevisaoMock(token, auditoriaId, atividadeId, anotacaoId),
+  marcarAnotacaoLida: (
+    token: string,
+    auditoriaId: number,
+    atividadeId: number,
+    anotacaoId: number,
+  ) => marcarAnotacaoLidaMock(token, auditoriaId, atividadeId, anotacaoId),
   baixarPdfAuditoria: (token: string, auditoriaId: number) =>
     baixarPdfAuditoriaMock(token, auditoriaId),
   enviarAnexoAuditoria: (token: string, auditoriaId: number, arquivo: File) =>
@@ -435,5 +537,68 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
 
     createUrlSpy.mockRestore()
     revokeUrlSpy.mockRestore()
+  })
+
+  it('abre diálogo de revisão item a item, lista anotação aberta, cria nova anotação, responde e sana', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await waitFor(() => {
+      expect(screen.getByText('Conferência de caixa')).toBeInTheDocument()
+    })
+
+    await user.click(
+      screen.getByRole('button', { name: 'Revisão (1) — Conferência de caixa' }),
+    )
+
+    const dialog = await screen.findByRole('dialog', {
+      name: /Revisão item a item — Conferência de caixa/i,
+    })
+
+    await waitFor(() => {
+      expect(listarAnotacoesAtividadeMock).toHaveBeenCalledWith('token-teste', 42, 101)
+      expect(
+        within(dialog).getByText('Detalhar o critério de conferência dos malotes.'),
+      ).toBeInTheDocument()
+      expect(within(dialog).getByText('Aberta')).toBeInTheDocument()
+    })
+
+    const campoNova = within(dialog).getByLabelText('Observação do revisor')
+    await user.type(campoNova, 'Anexar recibo assinado do fechamento do turno.')
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar anotação' }))
+
+    await waitFor(() => {
+      expect(criarAnotacaoRevisaoMock).toHaveBeenCalledWith(
+        'token-teste',
+        42,
+        101,
+        'Anexar recibo assinado do fechamento do turno.',
+      )
+    })
+
+    const campoResposta = within(dialog).getByLabelText('Responder anotação')
+    await user.type(campoResposta, 'Critério detalhado no campo de amostragem.')
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar resposta' }))
+
+    await waitFor(() => {
+      expect(responderAnotacaoRevisaoMock).toHaveBeenCalledWith(
+        'token-teste',
+        42,
+        101,
+        501,
+        'Critério detalhado no campo de amostragem.',
+      )
+    })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como sanada' }))
+
+    await waitFor(() => {
+      expect(sanarAnotacaoRevisaoMock).toHaveBeenCalledWith('token-teste', 42, 101, 501)
+    })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   })
 })
