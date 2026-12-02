@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.uuid_catalogo import gerar_uuid_catalogo
 from app.domain.enums import (
     Role,
+    SituacaoAnotacaoRevisao,
     SituacaoAtividade,
     StatusAuditoria,
     StatusPOP,
@@ -507,6 +509,78 @@ class AtividadeAuditoria(Base):
     realizado_por: Mapped["Usuario | None"] = relationship(
         "Usuario", foreign_keys=[realizado_por_id]
     )
+    anotacoes_revisao: Mapped[list["AtividadeAnotacaoRevisao"]] = relationship(
+        "AtividadeAnotacaoRevisao",
+        back_populates="atividade",
+        cascade="all, delete-orphan",
+        order_by="AtividadeAnotacaoRevisao.criado_em.desc()",
+    )
+
+    @property
+    def anotacoes_abertas_count(self) -> int:
+        return sum(
+            1 for anot in self.anotacoes_revisao if anot.situacao != SituacaoAnotacaoRevisao.SANADA
+        )
+
+    @property
+    def anotacoes_nao_lidas_count(self) -> int:
+        return sum(1 for anot in self.anotacoes_revisao if anot.lido_em is None)
+
+
+class AtividadeAnotacaoRevisao(Base):
+    """Anotação de revisão item a item vinculada a uma atividade da auditoria."""
+
+    __tablename__ = "atividade_anotacoes_revisao"
+    __table_args__ = (
+        CheckConstraint(
+            "situacao IN ('ABERTA', 'RESPONDIDA', 'SANADA')",
+            name="ck_anot_rev_situacao",
+        ),
+        Index("ix_anot_rev_atividade_criado", "atividade_id", "criado_em"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("atividades_auditoria.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    revisor_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    obs_revisor: Mapped[str] = mapped_column(Text, nullable=False)
+    obs_auditor: Mapped[str | None] = mapped_column(Text, nullable=True)
+    respondido_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    respondido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    situacao: Mapped[SituacaoAnotacaoRevisao] = mapped_column(
+        Enum(SituacaoAnotacaoRevisao, native_enum=False, length=20),
+        default=SituacaoAnotacaoRevisao.ABERTA,
+        nullable=False,
+    )
+    lido_por_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    lido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    atualizado_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    atividade: Mapped["AtividadeAuditoria"] = relationship(
+        "AtividadeAuditoria",
+        back_populates="anotacoes_revisao",
+    )
+    revisor: Mapped["Usuario"] = relationship("Usuario", foreign_keys=[revisor_id])
+    respondido_por: Mapped["Usuario | None"] = relationship(
+        "Usuario", foreign_keys=[respondido_por_id]
+    )
+    lido_por: Mapped["Usuario | None"] = relationship("Usuario", foreign_keys=[lido_por_id])
 
 
 class AnexoAuditoria(Base):

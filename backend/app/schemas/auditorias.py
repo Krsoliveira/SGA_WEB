@@ -5,9 +5,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.domain.enums import SituacaoAtividade, StatusAuditoria
+from app.domain.enums import SituacaoAnotacaoRevisao, SituacaoAtividade, StatusAuditoria
 from app.domain.metricas.plano_acao import exige_plano_acao
-from app.models.entities import Auditoria
+from app.models.entities import AtividadeAnotacaoRevisao, Auditoria
 from app.schemas.common import OrmOutputSchema, StrictInputSchema
 
 MAX_TEXTO_LONGO = 10_000
@@ -203,6 +203,50 @@ class AtividadeOutput(OrmOutputSchema):
     horas_gastas: Decimal | None
     extensao_exames: str | None
     criterio_amostragem: str | None
+    anotacoes_abertas_count: int = 0
+    anotacoes_nao_lidas_count: int = 0
+    criado_em: datetime
+    atualizado_em: datetime
+
+
+class AnotacaoRevisaoCreateRequest(StrictInputSchema):
+    obs_revisor: str = Field(..., min_length=5, max_length=MAX_TEXTO_LONGO)
+
+    @field_validator("obs_revisor")
+    @classmethod
+    def validar_obs_revisor(cls, valor: str) -> str:
+        limpo = valor.strip()
+        if len(limpo) < 5:
+            raise ValueError("A observação do revisor deve ter pelo menos 5 caracteres.")
+        return limpo
+
+
+class AnotacaoRevisaoResponderRequest(StrictInputSchema):
+    obs_auditor: str = Field(..., min_length=2, max_length=MAX_TEXTO_LONGO)
+
+    @field_validator("obs_auditor")
+    @classmethod
+    def validar_obs_auditor(cls, valor: str) -> str:
+        limpo = valor.strip()
+        if len(limpo) < 2:
+            raise ValueError("A resposta do auditor deve ter pelo menos 2 caracteres.")
+        return limpo
+
+
+class AnotacaoRevisaoOutput(OrmOutputSchema):
+    id: int
+    atividade_id: int
+    revisor_id: int
+    revisor_nome: str
+    obs_revisor: str
+    obs_auditor: str | None
+    respondido_por_id: int | None
+    respondido_por_nome: str | None
+    respondido_em: datetime | None
+    situacao: SituacaoAnotacaoRevisao
+    lido_por_id: int | None
+    lido_por_nome: str | None
+    lido_em: datetime | None
     criado_em: datetime
     atualizado_em: datetime
 
@@ -288,6 +332,28 @@ def montar_plano_acao(auditoria: Auditoria) -> PlanoAcaoOutput:
         descricao_acoes=auditoria.plano_descricao_acoes,
         prazo_alvo=auditoria.plano_prazo_alvo,
         responsavel=auditoria.plano_responsavel,
+    )
+
+
+def montar_anotacao_output(anot: AtividadeAnotacaoRevisao) -> AnotacaoRevisaoOutput:
+    return AnotacaoRevisaoOutput(
+        id=anot.id,
+        atividade_id=anot.atividade_id,
+        revisor_id=anot.revisor_id,
+        revisor_nome=anot.revisor.nome_completo,
+        obs_revisor=anot.obs_revisor,
+        obs_auditor=anot.obs_auditor,
+        respondido_por_id=anot.respondido_por_id,
+        respondido_por_nome=(
+            anot.respondido_por.nome_completo if anot.respondido_por is not None else None
+        ),
+        respondido_em=anot.respondido_em,
+        situacao=anot.situacao,
+        lido_por_id=anot.lido_por_id,
+        lido_por_nome=anot.lido_por.nome_completo if anot.lido_por is not None else None,
+        lido_em=anot.lido_em,
+        criado_em=anot.criado_em,
+        atualizado_em=anot.atualizado_em,
     )
 
 
