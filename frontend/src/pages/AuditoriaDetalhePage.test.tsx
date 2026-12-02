@@ -338,6 +338,26 @@ vi.mock('../api/usuarios', () => ({
   })),
 }))
 
+vi.mock('../api/gestaoSiai', () => ({
+  listarPendencias: vi.fn(async () => ({
+    items: [],
+    total: 0,
+    page: 1,
+    size: 50,
+    total_pages: 0,
+  })),
+  listarRecuperacoes: vi.fn(async () => ({
+    items: [],
+    total: 0,
+    page: 1,
+    size: 50,
+    total_pages: 0,
+  })),
+  criarPendenciaAuditoria: vi.fn(),
+  criarRecuperacaoAuditoria: vi.fn(),
+  removerRecuperacao: vi.fn(),
+}))
+
 function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },

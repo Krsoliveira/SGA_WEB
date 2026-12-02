@@ -19,6 +19,7 @@ import { CapaEquipeSection } from '../components/auditoria/CapaEquipeSection'
 import { IncluirAtividadesCatalogoSection } from '../components/auditoria/IncluirAtividadesCatalogoSection'
 import { NovaAtividadeForm } from '../components/auditoria/NovaAtividadeForm'
 import { ComparativoVisitaSection } from '../components/auditoria/ComparativoVisitaSection'
+import { PendenciasRecuperacoesAuditoriaSection } from '../components/auditoria/PendenciasRecuperacoesAuditoriaSection'
 import { PlanoAcaoSection } from '../components/auditoria/PlanoAcaoSection'
 import { WorkflowAuditoriaSection } from '../components/auditoria/WorkflowAuditoriaSection'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
@@ -169,6 +170,7 @@ export function AuditoriaDetalhePage() {
         <NovaAtividadeForm token={token} auditoriaId={a.id} />
       )}
       <PlanoAcaoSection token={token!} auditoria={a} />
+      {token && <PendenciasRecuperacoesAuditoriaSection token={token} auditoria={a} />}
       {token && <AnexosAuditoriaSection token={token} auditoria={a} />}
     </AppShell>
   )
