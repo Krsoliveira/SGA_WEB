@@ -272,6 +272,16 @@ export interface AuditoriaResumo {
   nota_final: string | null
 }
 
+export interface AnexoAuditoria {
+  id: number
+  auditoria_id: number
+  enviado_por_id: number
+  nome_original: string
+  content_type: string
+  tamanho_bytes: number
+  criado_em: string
+}
+
 export interface AuditoriaDetalhe extends AuditoriaResumo {
   ano_exercicio: number
   numero_sequencial: number
@@ -286,7 +296,7 @@ export interface AuditoriaDetalhe extends AuditoriaResumo {
   atualizado_em: string
   concluido_em: string | null
   atividades: AtividadeAuditoria[]
-  anexos: { id: number; nome_original: string }[]
+  anexos: AnexoAuditoria[]
 }
 
 export type AuditoriaDetalheOutput = AuditoriaDetalhe
