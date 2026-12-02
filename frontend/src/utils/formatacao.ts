@@ -10,6 +10,14 @@ export const formatarNota = (valor: string | number) =>
     typeof valor === 'string' ? Number(valor) : valor,
   )
 
+export const formatarMoedaBrl = (valor: string | number): string => {
+  const numero = typeof valor === 'string' ? Number(valor) : valor
+  return new Intl.NumberFormat(loc, {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(Number.isFinite(numero) ? numero : 0)
+}
+
 const BYTES_POR_KB = 1024
 const BYTES_POR_MB = 1024 * 1024
 
