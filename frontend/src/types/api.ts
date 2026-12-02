@@ -149,6 +149,26 @@ export interface ColaboradorEquipeOutput {
   cargo_funcional: string | null
 }
 
+export type SituacaoAnotacaoRevisao = 'ABERTA' | 'RESPONDIDA' | 'SANADA'
+
+export interface AnotacaoRevisaoOutput {
+  id: number
+  atividade_id: number
+  revisor_id: number
+  revisor_nome: string
+  obs_revisor: string
+  obs_auditor: string | null
+  respondido_por_id: number | null
+  respondido_por_nome: string | null
+  respondido_em: string | null
+  situacao: SituacaoAnotacaoRevisao
+  lido_por_id: number | null
+  lido_por_nome: string | null
+  lido_em: string | null
+  criado_em: string
+  atualizado_em: string
+}
+
 export interface AtividadeAuditoria {
   id: number
   atividade_desc: string
@@ -165,6 +185,8 @@ export interface AtividadeAuditoria {
   observacao_resumo?: string | null
   nao_conformidade: string | null
   recomendacao: string | null
+  anotacoes_abertas_count?: number
+  anotacoes_nao_lidas_count?: number
 }
 
 export type AtividadeOutput = AtividadeAuditoria
