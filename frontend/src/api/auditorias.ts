@@ -1,5 +1,6 @@
-import { apiRequest } from './client'
+import { ApiError, apiBaseUrl, apiRequest } from './client'
 import type {
+  AnexoAuditoria,
   AtividadeCreateBody,
   AtividadeUpdateBody,
   AtividadeCatalogoIncluirBody,
@@ -13,8 +14,19 @@ import type {
   HistoricoVisitasAtividadeOutput,
   PaginaResponse,
   PlanoAcaoUpdateBody,
+  ProblemDetails,
 } from '../types/api'
 import { type FiltrosListaAuditorias, montarQueryListaAuditorias } from '../utils/auditoriasQuery'
+
+async function lancarApiError(res: Response): Promise<never> {
+  let problem: ProblemDetails = { status: res.status }
+  try {
+    problem = (await res.json()) as ProblemDetails
+  } catch {
+    /* fallback */
+  }
+  throw new ApiError(res.status, problem)
+}
 
 export const fetchDashboardResumo = (token: string) =>
   apiRequest<DashboardResumo>('/dashboard/resumo', { token })
@@ -131,3 +143,69 @@ export const concluirAuditoria = (
     token,
     body,
   })
+
+export async function enviarAnexoAuditoria(
+  token: string,
+  auditoriaId: number,
+  arquivo: File,
+): Promise<AnexoAuditoria> {
+  const formData = new FormData()
+  formData.append('arquivo', arquivo)
+
+  const res = await fetch(`${apiBaseUrl()}/auditorias/${auditoriaId}/anexos`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  })
+
+  if (!res.ok) {
+    return lancarApiError(res)
+  }
+  return (await res.json()) as AnexoAuditoria
+}
+
+export async function baixarAnexoAuditoria(
+  token: string,
+  auditoriaId: number,
+  anexoId: number,
+): Promise<Blob> {
+  const res = await fetch(`${apiBaseUrl()}/auditorias/${auditoriaId}/anexos/${anexoId}/download`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!res.ok) {
+    return lancarApiError(res)
+  }
+  return await res.blob()
+}
+
+export const removerAnexoAuditoria = (
+  token: string,
+  auditoriaId: number,
+  anexoId: number,
+): Promise<void> =>
+  apiRequest<void>(`/auditorias/${auditoriaId}/anexos/${anexoId}`, {
+    method: 'DELETE',
+    token,
+  })
+
+export async function baixarPdfAuditoria(token: string, auditoriaId: number): Promise<Blob> {
+  const res = await fetch(`${apiBaseUrl()}/auditorias/${auditoriaId}/pdf`, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/pdf',
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!res.ok) {
+    return lancarApiError(res)
+  }
+  return await res.blob()
+}

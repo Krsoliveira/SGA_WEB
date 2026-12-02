@@ -9,3 +9,21 @@ export const formatarNota = (valor: string | number) =>
   new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
     typeof valor === 'string' ? Number(valor) : valor,
   )
+
+const BYTES_POR_KB = 1024
+const BYTES_POR_MB = 1024 * 1024
+
+export const formatarTamanhoArquivo = (bytes: number): string => {
+  if (bytes >= BYTES_POR_MB) {
+    const mb = new Intl.NumberFormat(loc, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(bytes / BYTES_POR_MB)
+    return `${mb} MB`
+  }
+  const kb = new Intl.NumberFormat(loc, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(Math.max(bytes, 0) / BYTES_POR_KB)
+  return `${kb} KB`
+}
