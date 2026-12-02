@@ -1,6 +1,7 @@
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined'
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined'
+import PendingActionsOutlinedIcon from '@mui/icons-material/PendingActionsOutlined'
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined'
 import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined'
 import TopicOutlinedIcon from '@mui/icons-material/TopicOutlined'
@@ -26,6 +27,12 @@ export const HUB_NAV_SECOES: { titulo: string; itens: HubNavItem[] }[] = [
         para: '/',
         icone: AssessmentOutlinedIcon,
         prefixoAtivo: '/auditorias',
+      },
+      {
+        rotulo: 'Pendências e Recuperações',
+        para: '/gestao/pendencias',
+        icone: PendingActionsOutlinedIcon,
+        prefixoAtivo: '/gestao/pendencias',
       },
     ],
   },

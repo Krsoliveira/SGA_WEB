@@ -40,12 +40,73 @@ export interface ProblemDetails {
   status?: number
 }
 
+export type SituacaoPendencia = 'ABERTA' | 'EM_ANDAMENTO' | 'SOLUCIONADA' | 'REINCIDENTE'
+
 export interface DashboardResumo {
   total: number
   em_elaboracao: number
   pendente_revisao: number
   aprovado: number
   concluido: number
+  pendencias_abertas?: number
+  total_recuperado?: string | number
+}
+
+export interface PendenciaOutput {
+  id: number
+  filial_id: number
+  filial_nome: string
+  auditoria_origem_id: number
+  auditoria_origem_codigo: string
+  atividade_origem_id: number | null
+  auditoria_solucao_id: number | null
+  auditoria_solucao_codigo: string | null
+  descricao: string
+  evolucao: string | null
+  situacao: SituacaoPendencia
+  reincidente: boolean
+  data_solucao: string | null
+  criado_por_id: number
+  criado_por_nome: string
+  criado_em: string
+  atualizado_em: string
+}
+
+export interface PendenciaCreateBody {
+  descricao: string
+  atividade_origem_id?: number | null
+  reincidente?: boolean
+}
+
+export interface PendenciaUpdateBody {
+  evolucao?: string | null
+  situacao?: SituacaoPendencia | null
+  reincidente?: boolean | null
+  auditoria_solucao_id?: number | null
+  data_solucao?: string | null
+}
+
+export interface RecuperacaoOutput {
+  id: number
+  filial_id: number
+  filial_nome: string
+  auditoria_id: number
+  auditoria_codigo: string
+  atividade_id: number | null
+  valor: string | number
+  data_recuperacao: string
+  descricao: string
+  registrado_por_id: number
+  registrado_por_nome: string
+  criado_em: string
+  atualizado_em: string
+}
+
+export interface RecuperacaoCreateBody {
+  valor: number | string
+  data_recuperacao: string
+  descricao: string
+  atividade_id?: number | null
 }
 
 export interface FilialCatalogoItem {
