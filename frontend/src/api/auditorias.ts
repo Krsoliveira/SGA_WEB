@@ -1,6 +1,7 @@
 import { ApiError, apiBaseUrl, apiRequest } from './client'
 import type {
   AnexoAuditoria,
+  AnotacaoRevisaoOutput,
   AtividadeCreateBody,
   AtividadeUpdateBody,
   AtividadeCatalogoIncluirBody,
@@ -106,6 +107,77 @@ export const obterHistoricoVisitasAtividade = (
   apiRequest<HistoricoVisitasAtividadeOutput>(
     `/auditorias/${auditoriaId}/atividades/${atividadeId}/historico-visitas`,
     { token },
+  )
+
+export const listarAnotacoesAtividade = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+  page = 1,
+  size = 50,
+) =>
+  apiRequest<PaginaResponse<AnotacaoRevisaoOutput>>(
+    `/auditorias/${auditoriaId}/atividades/${atividadeId}/anotacoes?page=${page}&size=${size}`,
+    { token },
+  )
+
+export const criarAnotacaoRevisao = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+  obs_revisor: string,
+) =>
+  apiRequest<AnotacaoRevisaoOutput>(
+    `/auditorias/${auditoriaId}/atividades/${atividadeId}/anotacoes`,
+    {
+      method: 'POST',
+      token,
+      body: { obs_revisor },
+    },
+  )
+
+export const responderAnotacaoRevisao = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+  anotacaoId: number,
+  obs_auditor: string,
+) =>
+  apiRequest<AnotacaoRevisaoOutput>(
+    `/auditorias/${auditoriaId}/atividades/${atividadeId}/anotacoes/${anotacaoId}/responder`,
+    {
+      method: 'PATCH',
+      token,
+      body: { obs_auditor },
+    },
+  )
+
+export const sanarAnotacaoRevisao = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+  anotacaoId: number,
+) =>
+  apiRequest<AnotacaoRevisaoOutput>(
+    `/auditorias/${auditoriaId}/atividades/${atividadeId}/anotacoes/${anotacaoId}/sanar`,
+    {
+      method: 'POST',
+      token,
+    },
+  )
+
+export const marcarAnotacaoLida = (
+  token: string,
+  auditoriaId: number,
+  atividadeId: number,
+  anotacaoId: number,
+) =>
+  apiRequest<AnotacaoRevisaoOutput>(
+    `/auditorias/${auditoriaId}/atividades/${atividadeId}/anotacoes/${anotacaoId}/marcar-lida`,
+    {
+      method: 'POST',
+      token,
+    },
   )
 
 export const submeterAuditoria = (token: string, auditoriaId: number) =>

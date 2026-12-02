@@ -1,3 +1,4 @@
+import CommentOutlined from '@mui/icons-material/CommentOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -16,6 +17,7 @@ import type {
   AtividadeAuditoria,
   AtividadeUpdateBody,
   AuditoriaDetalhe,
+  Role,
   SituacaoAtividade,
 } from '../../types/api'
 import { formatarData } from '../../utils/formatacao'
@@ -25,17 +27,23 @@ import {
   SITUACOES_EXIGEM_PLANO,
   rotuloSituacao,
 } from '../../utils/situacaoAtividade'
+import { AnotacoesRevisaoDialog } from './AnotacoesRevisaoDialog'
 import { HistoricoVisitasDialog } from './HistoricoVisitasDialog'
 
 type Props = {
   token: string
   auditoria: AuditoriaDetalhe
+  role?: Role
 }
 
-export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
+export function AtividadesAuditoriaSection({ token, auditoria, role }: Props) {
   const editavel = auditoria.status === 'EM_ELABORACAO'
   const queryClient = useQueryClient()
   const [atividadeHistorico, setAtividadeHistorico] = useState<{
+    id: number
+    atividade_desc: string
+  } | null>(null)
+  const [atividadeRevisao, setAtividadeRevisao] = useState<{
     id: number
     atividade_desc: string
   } | null>(null)
@@ -92,6 +100,9 @@ export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
               onAbrirHistorico={() =>
                 setAtividadeHistorico({ id: at.id, atividade_desc: at.atividade_desc })
               }
+              onAbrirRevisao={() =>
+                setAtividadeRevisao({ id: at.id, atividade_desc: at.atividade_desc })
+              }
             />
           ))}
         </Box>
@@ -104,6 +115,16 @@ export function AtividadesAuditoriaSection({ token, auditoria }: Props) {
         auditoriaId={auditoria.id}
         atividade={atividadeHistorico}
       />
+
+      <AnotacoesRevisaoDialog
+        open={Boolean(atividadeRevisao)}
+        onClose={() => setAtividadeRevisao(null)}
+        token={token}
+        auditoriaId={auditoria.id}
+        statusAuditoria={auditoria.status}
+        role={role}
+        atividade={atividadeRevisao}
+      />
     </Box>
   )
 }
@@ -114,12 +135,14 @@ function CardAtividadeSiai({
   salvando,
   onSalvar,
   onAbrirHistorico,
+  onAbrirRevisao,
 }: {
   atividade: AtividadeAuditoria
   editavel: boolean
   salvando: boolean
   onSalvar: (body: AtividadeUpdateBody) => void
   onAbrirHistorico: () => void
+  onAbrirRevisao: () => void
 }) {
   const [situacao, setSituacao] = useState<SituacaoAtividade>(atividade.situacao)
   const [testesRealizados, setTestesRealizados] = useState(atividade.testes_realizados ?? '')
@@ -194,6 +217,23 @@ function CardAtividadeSiai({
               Últimas visitas
             </Button>
           )}
+          <Button
+            size="small"
+            variant="outlined"
+            color={(atividade.anotacoes_abertas_count ?? 0) > 0 ? 'warning' : 'primary'}
+            startIcon={<CommentOutlined />}
+            onClick={onAbrirRevisao}
+            aria-label={
+              (atividade.anotacoes_abertas_count ?? 0) > 0
+                ? `Revisão (${atividade.anotacoes_abertas_count}) — ${atividade.atividade_desc}`
+                : `Revisão — ${atividade.atividade_desc}`
+            }
+            sx={{ fontWeight: 600 }}
+          >
+            {(atividade.anotacoes_abertas_count ?? 0) > 0
+              ? `Revisão (${atividade.anotacoes_abertas_count})`
+              : 'Revisão'}
+          </Button>
           {editavel && (
             <FormControlLabel
               control={
