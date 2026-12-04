@@ -1,14 +1,14 @@
-import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
 import type { StatusAuditoria } from '../types/api'
-import { fundoBadgeStatus, metaStatusAuditoria } from '../utils/statusAuditoria'
+import { SemanticStatusBadge, type SemanticBadgeTone } from './SemanticStatusBadge'
+
+const STATUS_BADGE_MAP: Record<StatusAuditoria, { rotulo: string; tone: SemanticBadgeTone }> = {
+  EM_ELABORACAO: { rotulo: 'Em elaboração', tone: 'info' },
+  PENDENTE_REVISAO: { rotulo: 'Pendente de revisão', tone: 'warning' },
+  APROVADO: { rotulo: 'Aprovado', tone: 'success' },
+  CONCLUIDO: { rotulo: 'Concluído', tone: 'neutral' },
+}
 
 export function StatusAuditoriaBadge({ status }: { status: StatusAuditoria }) {
-  const m = metaStatusAuditoria(status)
-  return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 1, borderRadius: 1, bgcolor: fundoBadgeStatus(status) }}>
-      <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: m.cor }} />
-      <Typography variant="body2" sx={{ color: m.corTexto, fontWeight: 600 }}>{m.rotulo}</Typography>
-    </Box>
-  )
+  const { rotulo, tone } = STATUS_BADGE_MAP[status]
+  return <SemanticStatusBadge label={rotulo} tone={tone} size="md" />
 }

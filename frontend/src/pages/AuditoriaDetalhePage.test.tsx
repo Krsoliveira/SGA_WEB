@@ -416,6 +416,8 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(await screen.findByRole('tab', { name: /Atividades \(2\)/i }))
+
     await waitFor(() => {
       expect(screen.getByText('Conferência de caixa')).toBeInTheDocument()
     })
@@ -467,6 +469,8 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
   it('abre diálogo Última e Penúltima Visitas apenas para atividades de catálogo e exibe dados da API', async () => {
     const user = userEvent.setup()
     renderPage()
+
+    await user.click(await screen.findByRole('tab', { name: /Atividades \(2\)/i }))
 
     await waitFor(() => {
       expect(screen.getByText('Conferência de caixa')).toBeInTheDocument()
@@ -527,6 +531,8 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(await screen.findByRole('tab', { name: /Anexos \(1\)/i }))
+
     expect(await screen.findByText('comprovante-caixa.pdf')).toBeInTheDocument()
 
     await user.click(
@@ -562,6 +568,8 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
   it('abre diálogo de revisão item a item, lista anotação aberta, cria nova anotação, responde e sana', async () => {
     const user = userEvent.setup()
     renderPage()
+
+    await user.click(await screen.findByRole('tab', { name: /Atividades \(2\)/i }))
 
     await waitFor(() => {
       expect(screen.getByText('Conferência de caixa')).toBeInTheDocument()
@@ -620,5 +628,37 @@ describe('AuditoriaDetalhePage — PR-4 (8 colunas SIAI, Capa/Equipe e Últimas 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
+  })
+
+  it('exibe header executivo, stepper de workflow e alterna entre as 5 abas', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('Relatório 2026.0042')).toBeInTheDocument()
+    expect(screen.getByText('Progresso das atividades avaliadas')).toBeInTheDocument()
+    expect(screen.getByText(/0 \/ 2/)).toBeInTheDocument()
+    expect(screen.getByText('Nota Final')).toBeInTheDocument()
+
+    // Stepper na aba Visão Geral
+    expect(screen.getByText('Fluxo de aprovação da auditoria')).toBeInTheDocument()
+    expect(screen.getByText('Pendente de revisão')).toBeInTheDocument()
+    expect(screen.getByText('Aprovado')).toBeInTheDocument()
+    expect(screen.getByText('Concluído')).toBeInTheDocument()
+
+    // Alternar para Atividades
+    await user.click(screen.getByRole('tab', { name: /Atividades \(2\)/i }))
+    expect(await screen.findByText('Conferência de caixa')).toBeInTheDocument()
+
+    // Alternar para Plano de Ação & Pendências
+    await user.click(screen.getByRole('tab', { name: /Plano de Ação & Pendências/i }))
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'auditoria-tabpanel-2')
+
+    // Alternar para Comparativo
+    await user.click(screen.getByRole('tab', { name: /Comparativo/i }))
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'auditoria-tabpanel-3')
+
+    // Alternar para Anexos
+    await user.click(screen.getByRole('tab', { name: /Anexos \(1\)/i }))
+    expect(await screen.findByText('comprovante-caixa.pdf')).toBeInTheDocument()
   })
 })
