@@ -12,7 +12,6 @@ import { Link as RouterLink, useParams } from 'react-router-dom'
 import { baixarPdfAuditoria, obterAuditoria } from '../api/auditorias'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
-import { AppShell } from '../components/AppShell'
 import { AnexosAuditoriaSection } from '../components/auditoria/AnexosAuditoriaSection'
 import { AtividadesAuditoriaSection } from '../components/auditoria/AtividadesAuditoriaSection'
 import { CapaEquipeSection } from '../components/auditoria/CapaEquipeSection'
@@ -42,12 +41,12 @@ export function AuditoriaDetalhePage() {
 
   if (idInvalido) {
     return (
-      <AppShell>
+      <>
         <Alert severity="warning">Identificador de auditoria inválido.</Alert>
         <Button component={RouterLink} to="/" sx={{ mt: 2 }}>
           Voltar ao painel
         </Button>
-      </AppShell>
+      </>
     )
   }
 
@@ -61,12 +60,12 @@ export function AuditoriaDetalhePage() {
 
   if (detalhe.error || !detalhe.data) {
     return (
-      <AppShell>
+      <>
         <Alert severity="error">Não foi possível carregar esta auditoria.</Alert>
         <Button component={RouterLink} to="/" sx={{ mt: 2 }}>
           Voltar ao painel
         </Button>
-      </AppShell>
+      </>
     )
   }
 
@@ -89,7 +88,7 @@ export function AuditoriaDetalhePage() {
   }
 
   return (
-    <AppShell>
+    <>
       <Button component={RouterLink} to="/" size="small" sx={{ mb: 2 }}>
         ← Voltar ao painel
       </Button>
@@ -172,6 +171,6 @@ export function AuditoriaDetalhePage() {
       <PlanoAcaoSection token={token!} auditoria={a} />
       {token && <PendenciasRecuperacoesAuditoriaSection token={token} auditoria={a} />}
       {token && <AnexosAuditoriaSection token={token} auditoria={a} />}
-    </AppShell>
+    </>
   )
 }

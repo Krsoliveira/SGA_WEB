@@ -15,7 +15,6 @@ import { useState } from 'react'
 import { criarCategoria, listarCategorias } from '../../api/cadastros'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/useAuth'
-import { AppShell } from '../../components/AppShell'
 
 export function CategoriasPage() {
   const { token } = useAuth()
@@ -44,7 +43,7 @@ export function CategoriasPage() {
         : null
 
   return (
-    <AppShell>
+    <>
       <Typography variant="h5" component="h1" sx={{ mb: 1, fontWeight: 700 }}>
         Categorias de auditoria
       </Typography>
@@ -115,6 +114,6 @@ export function CategoriasPage() {
           </Table>
         )}
       </Paper>
-    </AppShell>
+    </>
   )
 }

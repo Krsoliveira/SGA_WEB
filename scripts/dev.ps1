@@ -31,7 +31,7 @@ if (-not (Test-Path (Join-Path $Frontend 'node_modules'))) {
 }
 
 $Uvicorn = Join-Path $Backend '.venv\Scripts\uvicorn.exe'
-$comandoApi = "Set-Location '$Backend'; & '$Uvicorn' app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload"
+$comandoApi = "Set-Location '$Backend'; & '$Uvicorn' app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload --reload-dir app"
 $comandoFront = @"
 Set-Location '$Frontend'
 if (-not (Test-Path '.env')) { Copy-Item '.env.example' '.env' }
@@ -58,7 +58,7 @@ SGA — modo integrado ao Terminal do Cursor (-InPlace)
 "@ -ForegroundColor DarkGray
     Write-Host 'SGA API — Ctrl+C para encerrar' -ForegroundColor Cyan
     Push-Location $Backend
-    & $Uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload
+    & $Uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --reload --reload-dir app
     Pop-Location
     return
 }

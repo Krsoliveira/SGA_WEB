@@ -26,7 +26,6 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { fetchDashboardResumo, listarAuditorias } from '../api/auditorias'
 import { listarCategoriasAtivas, listarFiliaisAtivas } from '../api/cadastros'
 import { useAuth } from '../auth/useAuth'
-import { AppShell } from '../components/AppShell'
 import { NovaAuditoriaDialog } from '../components/NovaAuditoriaDialog'
 import { StatusAuditoriaBadge } from '../components/StatusAuditoriaBadge'
 import type { StatusAuditoria } from '../types/api'
@@ -66,11 +65,13 @@ export function DashboardPage() {
     queryKey: ['filiais', 'ativas'],
     queryFn: () => listarFiliaisAtivas(token!),
     enabled: !!token,
+    staleTime: 5 * 60_000,
   })
   const categorias = useQuery({
     queryKey: ['categorias', 'ativas'],
     queryFn: () => listarCategoriasAtivas(token!),
     enabled: !!token,
+    staleTime: 5 * 60_000,
   })
 
   const lista = useQuery({
@@ -126,7 +127,7 @@ export function DashboardPage() {
   const total = lista.data?.total ?? 0
 
   return (
-    <AppShell>
+    <>
       <Box
         sx={{
           display: 'flex',
@@ -381,6 +382,6 @@ export function DashboardPage() {
         onFechar={() => setDialogNova(false)}
         onCriada={(id) => navigate(`/auditorias/${id}`)}
       />
-    </AppShell>
+    </>
   )
 }

@@ -41,11 +41,13 @@ export function NovaAuditoriaDialog({ aberto, onFechar, onCriada }: Props) {
     queryKey: ['filiais', 'ativas'],
     queryFn: () => listarFiliaisAtivas(token!),
     enabled: aberto && !!token,
+    staleTime: 5 * 60_000,
   })
   const categorias = useQuery({
     queryKey: ['categorias', 'ativas'],
     queryFn: () => listarCategoriasAtivas(token!),
     enabled: aberto && !!token,
+    staleTime: 5 * 60_000,
   })
 
   const podeSalvar = useMemo(

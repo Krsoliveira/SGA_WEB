@@ -44,7 +44,6 @@ import {
 } from '../api/planejamento'
 import { listarUsuarios } from '../api/usuarios'
 import { useAuth } from '../auth/useAuth'
-import { AppShell } from '../components/AppShell'
 import type {
   CronogramaVisitaCreateBody,
   CronogramaVisitaOutput,
@@ -720,12 +719,14 @@ export function PlanejamentoCronogramaPage() {
     queryKey: ['filiais', 'ativas'],
     queryFn: () => listarFiliaisAtivas(token!),
     enabled: !!token && abaAtiva === 1,
+    staleTime: 5 * 60_000,
   })
 
   const usuarios = useQuery({
     queryKey: ['usuarios', 'ativos-cronograma'],
     queryFn: () => listarUsuarios(token!, { ativo: true, size: 100 }),
     enabled: !!token && podeGerenciar && abaAtiva === 1,
+    staleTime: 5 * 60_000,
   })
 
   const cronograma = useQuery({
@@ -816,7 +817,7 @@ export function PlanejamentoCronogramaPage() {
   const colSpanCronograma = podeGerenciar ? 8 : 7
 
   return (
-    <AppShell>
+    <>
       <Box
         sx={{
           mb: 3,
@@ -1421,6 +1422,6 @@ export function PlanejamentoCronogramaPage() {
         onFechar={() => setVisitaRemovendo(null)}
         onConfirmar={(visitaId) => mutacaoRemoverVisita.mutate(visitaId)}
       />
-    </AppShell>
+    </>
   )
 }

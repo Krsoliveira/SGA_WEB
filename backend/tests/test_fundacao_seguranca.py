@@ -1,9 +1,12 @@
 import pytest
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field, SecretStr, ValidationError
+from sqlalchemy.pool import QueuePool
 
 from app.core.config import Settings
+from app.core.database import build_engine
 from app.core.errors import LimiteDeRequisicoesError, NaoAutenticadoError
 from app.main import create_app
 
@@ -65,6 +68,43 @@ def test_health_retorna_200_e_cabecalhos_de_seguranca() -> None:
     assert resposta.headers["X-Content-Type-Options"] == "nosniff"
     assert resposta.headers["X-Frame-Options"] == "DENY"
     assert resposta.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert resposta.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+    assert "Strict-Transport-Security" not in resposta.headers
+
+
+def test_security_headers_middleware_asgi_producao_e_preservacao_de_cabecalhos() -> None:
+    app = create_app(build_test_settings(environment="production", debug=False))
+
+    @app.get("/api/v1/probe/header-custom")
+    def rota_header_custom() -> JSONResponse:
+        return JSONResponse({"ok": True}, headers={"X-Frame-Options": "SAMEORIGIN"})
+
+    with TestClient(app) as client:
+        resposta = client.get("/api/v1/probe/header-custom")
+
+    assert resposta.status_code == 200
+    assert resposta.headers["X-Content-Type-Options"] == "nosniff"
+    assert resposta.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert resposta.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert resposta.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+    assert resposta.headers["Strict-Transport-Security"] == "max-age=63072000; includeSubDomains"
+
+
+def test_build_engine_configura_pool_postgresql_e_suporta_sqlite() -> None:
+    pg_engine = build_engine(TEST_DB_URL)
+    try:
+        assert isinstance(pg_engine.pool, QueuePool)
+        assert pg_engine.pool.size() == 10
+        assert pg_engine.pool._max_overflow == 20
+        assert pg_engine.pool._recycle == 1800
+    finally:
+        pg_engine.dispose()
+
+    sqlite_engine = build_engine("sqlite:///:memory:")
+    try:
+        assert sqlite_engine.dialect.name == "sqlite"
+    finally:
+        sqlite_engine.dispose()
 
 
 def test_settings_recusa_segredo_curto_cors_curinga_e_debug_em_producao() -> None:

@@ -3,6 +3,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { AppShell } from '../components/AppShell'
 import { GestorRoute } from './GestorRoute'
 
 const CatalogoAtividadesPage = lazy(() =>
@@ -52,16 +53,23 @@ function Protected() {
 
 export function AppRouter() {
   return (
-    <Suspense
-      fallback={
-        <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-          <CircularProgress />
-        </Box>
-      }
-    >
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route element={<Protected />}>
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <Suspense
+            fallback={
+              <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+                <CircularProgress />
+              </Box>
+            }
+          >
+            <LoginPage />
+          </Suspense>
+        }
+      />
+      <Route element={<Protected />}>
+        <Route element={<AppShell />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/auditorias/:id" element={<AuditoriaDetalhePage />} />
           <Route path="/gestao/pendencias" element={<PendenciasRecuperacoesPage />} />
@@ -75,8 +83,8 @@ export function AppRouter() {
             <Route path="/admin/usuarios" element={<UsuariosPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }

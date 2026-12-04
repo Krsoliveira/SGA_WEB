@@ -7,7 +7,7 @@ from app.models.entities import Auditoria, Usuario
 from app.repositories.trilha_repo import registrar_trilha_auditoria
 from app.schemas.auditorias import PlanoAcaoUpdateRequest
 from app.services.auditorias.alcance import (
-    carregar_auditoria_no_alcance,
+    carregar_auditoria_resumo_no_alcance,
     recarregar_auditoria_completa,
 )
 
@@ -35,7 +35,7 @@ def atualizar_plano_acao(
     auditoria_id: int,
     dados: PlanoAcaoUpdateRequest,
 ) -> Auditoria:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     exigir_auditoria_em_elaboracao(auditoria.status)
 
     auditoria.plano_descricao_acoes = dados.descricao_acoes.strip()

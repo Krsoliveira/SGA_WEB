@@ -28,7 +28,7 @@ import {
   listarUsuarios,
 } from '../../api/usuarios'
 import { useAuth } from '../../auth/useAuth'
-import { AppShell } from '../../components/AppShell'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import type { Role, UsuarioOutput } from '../../types/api'
 
 type FiltroStatusUsuario = 'TODOS' | 'ATIVOS' | 'INATIVOS'
@@ -56,6 +56,7 @@ export function UsuariosPage() {
   const [filtroRole, setFiltroRole] = useState<Role | ''>('')
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusUsuario>('TODOS')
   const [busca, setBusca] = useState('')
+  const buscaDebounced = useDebouncedValue(busca, 300)
 
   const [editando, setEditando] = useState<UsuarioOutput | null>(null)
   const [editNome, setEditNome] = useState('')
@@ -72,11 +73,11 @@ export function UsuariosPage() {
     filtroStatus === 'ATIVOS' ? true : filtroStatus === 'INATIVOS' ? false : null
 
   const usuariosQuery = useQuery({
-    queryKey: ['usuarios', filtroRole, filtroStatus, busca],
+    queryKey: ['usuarios', filtroRole, filtroStatus, buscaDebounced],
     enabled: Boolean(token),
     queryFn: () =>
       listarUsuarios(token!, {
-        busca: busca.trim() || undefined,
+        busca: buscaDebounced.trim() || undefined,
         role: filtroRole || undefined,
         ativo: filtroAtivoParam,
       }),
@@ -180,7 +181,7 @@ export function UsuariosPage() {
   const itensUsuarios = usuariosQuery.data?.items ?? []
 
   return (
-    <AppShell>
+    <>
       <Typography variant="h5" component="h1" sx={{ mb: 0.75, fontWeight: 700 }}>
         Colaboradores
       </Typography>
@@ -633,6 +634,6 @@ export function UsuariosPage() {
           </Button>
         </DialogActions>
       </Dialog>
-    </AppShell>
+    </>
   )
 }

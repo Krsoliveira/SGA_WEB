@@ -17,7 +17,7 @@ from app.schemas.auditorias import (
     VisitaAnteriorAtividadeOutput,
 )
 from app.services.auditorias.alcance import (
-    carregar_auditoria_no_alcance,
+    carregar_auditoria_resumo_no_alcance,
     recarregar_auditoria_completa,
 )
 
@@ -40,7 +40,7 @@ def criar_atividade(
     auditoria_id: int,
     dados: AtividadeCreateRequest,
 ) -> Auditoria:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     exigir_auditoria_em_elaboracao(auditoria.status)
     validar_campos_situacao_atividade(
         situacao=dados.situacao,
@@ -75,7 +75,7 @@ def atualizar_atividade(
     atividade_id: int,
     dados: AtividadeUpdateRequest,
 ) -> Auditoria:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     exigir_auditoria_em_elaboracao(auditoria.status)
     atividade = _carregar_atividade_da_auditoria(session, auditoria, atividade_id)
 
@@ -128,7 +128,7 @@ def remover_atividade(
     auditoria_id: int,
     atividade_id: int,
 ) -> None:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     exigir_auditoria_em_elaboracao(auditoria.status)
     atividade = _carregar_atividade_da_auditoria(session, auditoria, atividade_id)
 
@@ -152,7 +152,7 @@ def obter_historico_visitas_atividade(
     auditoria_id: int,
     atividade_id: int,
 ) -> HistoricoVisitasAtividadeOutput:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     atividade = _carregar_atividade_da_auditoria(session, auditoria, atividade_id)
     if atividade.catalogo_atividade_uuid is None:
         return HistoricoVisitasAtividadeOutput(
