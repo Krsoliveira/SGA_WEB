@@ -3,6 +3,18 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: {
+    entries: ['index.html', 'src/pages/**/*.tsx', 'src/components/**/*.tsx'],
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      '@tanstack/react-query',
+      '@mui/material',
+      '@emotion/react',
+      '@emotion/styled',
+    ],
+  },
   server: {
     port: 5173,
     strictPort: true,

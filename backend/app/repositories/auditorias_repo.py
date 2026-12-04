@@ -83,7 +83,17 @@ def buscar_ultima_auditoria_concluida_da_filial(
     return session.scalar(stmt)
 
 
-def buscar_auditoria_completa(session: Session, auditoria_id: int) -> Auditoria | None:
+def buscar_auditoria_resumo(session: Session, auditoria_id: int) -> Auditoria | None:
+    """Carrega apenas a linha base da auditoria, sem selectinload de relações."""
+    return session.get(Auditoria, auditoria_id)
+
+
+def buscar_auditoria_completa(
+    session: Session,
+    auditoria_id: int,
+    *,
+    populate_existing: bool = False,
+) -> Auditoria | None:
     stmt = (
         select(Auditoria)
         .options(
@@ -96,6 +106,8 @@ def buscar_auditoria_completa(session: Session, auditoria_id: int) -> Auditoria 
         )
         .where(Auditoria.id == auditoria_id)
     )
+    if populate_existing:
+        stmt = stmt.execution_options(populate_existing=True)
     return session.scalar(stmt)
 
 

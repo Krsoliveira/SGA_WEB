@@ -36,7 +36,6 @@ import { listarFiliaisAtivas } from '../api/cadastros'
 import { ApiError } from '../api/client'
 import { atualizarPendencia, listarPendencias, listarRecuperacoes } from '../api/gestaoSiai'
 import { useAuth } from '../auth/useAuth'
-import { AppShell } from '../components/AppShell'
 import type { PendenciaOutput, PendenciaUpdateBody, SituacaoPendencia } from '../types/api'
 import { formatarData, formatarInteiro, formatarMoedaBrl } from '../utils/formatacao'
 
@@ -214,6 +213,7 @@ export function PendenciasRecuperacoesPage() {
     queryKey: ['filiais', 'ativas'],
     queryFn: () => listarFiliaisAtivas(token!),
     enabled: !!token,
+    staleTime: 5 * 60_000,
   })
 
   const pendencias = useQuery({
@@ -283,7 +283,7 @@ export function PendenciasRecuperacoesPage() {
   }, 0)
 
   return (
-    <AppShell>
+    <>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
           Pendências e Recuperações
@@ -693,6 +693,6 @@ export function PendenciasRecuperacoesPage() {
         onFechar={() => setPendenciaEditando(null)}
         onSalvar={(id, body) => mutacaoAtualizar.mutate({ id, body })}
       />
-    </AppShell>
+    </>
   )
 }

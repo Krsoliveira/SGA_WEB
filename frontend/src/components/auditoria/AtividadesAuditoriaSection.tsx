@@ -10,7 +10,7 @@ import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { memo, useCallback, useState } from 'react'
 import { atualizarAtividade } from '../../api/auditorias'
 import { ApiError } from '../../api/client'
 import type {
@@ -64,6 +64,25 @@ export function AtividadesAuditoriaSection({ token, auditoria, role }: Props) {
     },
   })
 
+  const { mutate: salvarAtividade } = mutacao
+
+  const handleSalvar = useCallback(
+    (atividadeId: number, body: AtividadeUpdateBody) => {
+      salvarAtividade({ atividadeId, body })
+    },
+    [salvarAtividade],
+  )
+
+  const handleAbrirHistorico = useCallback((alvo: { id: number; atividade_desc: string }) => {
+    setAtividadeHistorico(alvo)
+  }, [])
+
+  const handleAbrirRevisao = useCallback((alvo: { id: number; atividade_desc: string }) => {
+    setAtividadeRevisao(alvo)
+  }, [])
+
+  const salvandoAtividadeId = mutacao.isPending ? mutacao.variables?.atividadeId : null
+
   const erroMsg =
     mutacao.error instanceof ApiError
       ? mutacao.error.message
@@ -92,17 +111,13 @@ export function AtividadesAuditoriaSection({ token, auditoria, role }: Props) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {auditoria.atividades.map((at) => (
             <CardAtividadeSiai
-              key={`${at.id}-${at.situacao}-${String(at.nao_realizada_nesta_visita)}`}
+              key={at.id}
               atividade={at}
               editavel={editavel}
-              salvando={mutacao.isPending}
-              onSalvar={(body) => mutacao.mutate({ atividadeId: at.id, body })}
-              onAbrirHistorico={() =>
-                setAtividadeHistorico({ id: at.id, atividade_desc: at.atividade_desc })
-              }
-              onAbrirRevisao={() =>
-                setAtividadeRevisao({ id: at.id, atividade_desc: at.atividade_desc })
-              }
+              salvando={salvandoAtividadeId === at.id}
+              onSalvar={handleSalvar}
+              onAbrirHistorico={handleAbrirHistorico}
+              onAbrirRevisao={handleAbrirRevisao}
             />
           ))}
         </Box>
@@ -129,7 +144,7 @@ export function AtividadesAuditoriaSection({ token, auditoria, role }: Props) {
   )
 }
 
-function CardAtividadeSiai({
+const CardAtividadeSiai = memo(function CardAtividadeSiai({
   atividade,
   editavel,
   salvando,
@@ -140,11 +155,25 @@ function CardAtividadeSiai({
   atividade: AtividadeAuditoria
   editavel: boolean
   salvando: boolean
-  onSalvar: (body: AtividadeUpdateBody) => void
-  onAbrirHistorico: () => void
-  onAbrirRevisao: () => void
+  onSalvar: (atividadeId: number, body: AtividadeUpdateBody) => void
+  onAbrirHistorico: (alvo: { id: number; atividade_desc: string }) => void
+  onAbrirRevisao: (alvo: { id: number; atividade_desc: string }) => void
 }) {
   const [situacao, setSituacao] = useState<SituacaoAtividade>(atividade.situacao)
+  const [situacaoServidor, setSituacaoServidor] = useState<SituacaoAtividade>(atividade.situacao)
+  if (situacaoServidor !== atividade.situacao) {
+    setSituacaoServidor(atividade.situacao)
+    setSituacao(atividade.situacao)
+  }
+
+  const [naoRealizada, setNaoRealizada] = useState<boolean>(atividade.nao_realizada_nesta_visita)
+  const [naoRealizadaServidor, setNaoRealizadaServidor] = useState<boolean>(
+    atividade.nao_realizada_nesta_visita,
+  )
+  if (naoRealizadaServidor !== atividade.nao_realizada_nesta_visita) {
+    setNaoRealizadaServidor(atividade.nao_realizada_nesta_visita)
+    setNaoRealizada(atividade.nao_realizada_nesta_visita)
+  }
   const [testesRealizados, setTestesRealizados] = useState(atividade.testes_realizados ?? '')
   const [extensaoExames, setExtensaoExames] = useState(atividade.extensao_exames ?? '')
   const [criterioAmostragem, setCriterioAmostragem] = useState(atividade.criterio_amostragem ?? '')
@@ -175,7 +204,7 @@ function CardAtividadeSiai({
       return
     }
 
-    onSalvar({
+    onSalvar(atividade.id, {
       situacao,
       testes_realizados: testesRealizados.trim() || null,
       extensao_exames: extensaoExames.trim() || null,
@@ -211,7 +240,9 @@ function CardAtividadeSiai({
               size="small"
               variant="outlined"
               startIcon={<HistoryOutlined />}
-              onClick={onAbrirHistorico}
+              onClick={() =>
+                onAbrirHistorico({ id: atividade.id, atividade_desc: atividade.atividade_desc })
+              }
               aria-label={`Últimas visitas — ${atividade.atividade_desc}`}
             >
               Últimas visitas
@@ -222,7 +253,9 @@ function CardAtividadeSiai({
             variant="outlined"
             color={(atividade.anotacoes_abertas_count ?? 0) > 0 ? 'warning' : 'primary'}
             startIcon={<CommentOutlined />}
-            onClick={onAbrirRevisao}
+            onClick={() =>
+              onAbrirRevisao({ id: atividade.id, atividade_desc: atividade.atividade_desc })
+            }
             aria-label={
               (atividade.anotacoes_abertas_count ?? 0) > 0
                 ? `Revisão (${atividade.anotacoes_abertas_count}) — ${atividade.atividade_desc}`
@@ -238,9 +271,12 @@ function CardAtividadeSiai({
             <FormControlLabel
               control={
                 <Switch
-                  checked={atividade.nao_realizada_nesta_visita}
-                  disabled={salvando || atividade.situacao === 'PENDENTE'}
-                  onChange={(_, checked) => onSalvar({ nao_realizada_nesta_visita: checked })}
+                  checked={naoRealizada}
+                  disabled={salvando || situacao === 'PENDENTE'}
+                  onChange={(_, checked) => {
+                    setNaoRealizada(checked)
+                    onSalvar(atividade.id, { nao_realizada_nesta_visita: checked })
+                  }}
                   slotProps={{
                     input: {
                       'aria-label': `Não realizada nesta visita: ${atividade.atividade_desc}`,
@@ -331,7 +367,7 @@ function CardAtividadeSiai({
               onChange={(e) => {
                 const novaSituacao = e.target.value as SituacaoAtividade
                 setSituacao(novaSituacao)
-                onSalvar({ situacao: novaSituacao })
+                onSalvar(atividade.id, { situacao: novaSituacao })
               }}
               fullWidth
             >
@@ -490,4 +526,4 @@ function CardAtividadeSiai({
       )}
     </Paper>
   )
-}
+})

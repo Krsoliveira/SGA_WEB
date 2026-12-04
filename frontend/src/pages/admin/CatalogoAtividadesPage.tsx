@@ -42,7 +42,7 @@ import {
   listarVersoesCatalogo,
 } from '../../api/identidade'
 import { useAuth } from '../../auth/useAuth'
-import { AppShell } from '../../components/AppShell'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import type { CatalogoAtividadePadraoOutput, TipoNegocioOutput } from '../../types/api'
 import { formatarData } from '../../utils/formatacao'
 
@@ -353,6 +353,7 @@ export function CatalogoAtividadesPage() {
   const [filtroTipoEscolha, setFiltroTipoEscolha] = useState<number | '' | undefined>(undefined)
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusCatalogo>('TODAS')
   const [busca, setBusca] = useState('')
+  const buscaDebounced = useDebouncedValue(busca, 300)
 
   const [abaCriar, setAbaCriar] = useState(0)
   const [formCriar, setFormCriar] = useState<PtaFormState>(PTA_FORM_INICIAL)
@@ -373,6 +374,7 @@ export function CatalogoAtividadesPage() {
     queryKey: ['tipos-negocio'],
     enabled: Boolean(token),
     queryFn: () => listarTiposNegocio(token!),
+    staleTime: 5 * 60_000,
   })
 
   const tipoGeralId = useMemo(() => {
@@ -389,11 +391,11 @@ export function CatalogoAtividadesPage() {
     filtroStatus === 'ATIVAS' ? true : filtroStatus === 'INATIVAS' ? false : null
 
   const catalogoQuery = useQuery({
-    queryKey: ['catalogo-atividades', filtroTipoId, filtroStatus, busca],
+    queryKey: ['catalogo-atividades', filtroTipoId, filtroStatus, buscaDebounced],
     enabled: Boolean(token),
     queryFn: () =>
       listarCatalogoAtividades(token!, filtroTipoId === '' ? undefined : filtroTipoId, {
-        busca: busca.trim() || undefined,
+        busca: buscaDebounced.trim() || undefined,
         ativa: filtroAtivaParam,
       }),
   })
@@ -518,7 +520,7 @@ export function CatalogoAtividadesPage() {
   const totalPaginasHistorico = historicoQuery.data?.total_pages ?? 1
 
   return (
-    <AppShell>
+    <>
       <Typography variant="h5" component="h1" sx={{ mb: 0.75, fontWeight: 700 }}>
         Atividades padrão (catálogo PTA)
       </Typography>
@@ -1032,6 +1034,6 @@ export function CatalogoAtividadesPage() {
           </Button>
         </DialogActions>
       </Dialog>
-    </AppShell>
+    </>
   )
 }

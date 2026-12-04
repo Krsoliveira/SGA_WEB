@@ -9,12 +9,20 @@ from app.core.config import get_settings
 
 def build_engine(database_url: str) -> Engine:
     """Cria o Engine SQLAlchemy 2 configurado com verificação de conexão ativa."""
-    connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    if database_url.startswith("sqlite"):
+        return create_engine(
+            database_url,
+            pool_pre_ping=True,
+            future=True,
+            connect_args={"check_same_thread": False},
+        )
     return create_engine(
         database_url,
         pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=20,
+        pool_recycle=1800,
         future=True,
-        connect_args=connect_args,
     )
 
 

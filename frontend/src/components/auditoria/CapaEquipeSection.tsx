@@ -42,9 +42,10 @@ export function CapaEquipeSection({ token, auditoria, role }: Props) {
   const [salvoComSucesso, setSalvoComSucesso] = useState(false)
 
   const usuariosAtivos = useQuery({
-    queryKey: ['usuarios-ativos-equipe'],
+    queryKey: ['usuarios', 'ativos-equipe'],
     queryFn: () => listarUsuarios(token, { ativo: true, page: 1, size: 100 }),
     enabled: podeGerenciarEquipe,
+    staleTime: 5 * 60_000,
   })
 
   const opcoesColaboradores = useMemo<ColaboradorEquipeOutput[]>(() => {

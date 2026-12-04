@@ -14,7 +14,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { criarTipoNegocio, listarTiposNegocio } from '../../api/identidade'
 import { ApiError } from '../../api/client'
-import { AppShell } from '../../components/AppShell'
 import { useAuth } from '../../auth/useAuth'
 
 export function TiposNegocioPage() {
@@ -39,7 +38,7 @@ export function TiposNegocioPage() {
   })
 
   return (
-    <AppShell>
+    <>
       <Typography variant="h5" component="h1" sx={{ mb: 2, fontWeight: 700 }}>
         Tipos de negócio
       </Typography>
@@ -110,6 +109,6 @@ export function TiposNegocioPage() {
           </Table>
         )}
       </Paper>
-    </AppShell>
+    </>
   )
 }
