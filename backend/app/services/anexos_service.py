@@ -16,7 +16,7 @@ from app.domain.policies import exigir_auditoria_em_elaboracao
 from app.models.entities import AnexoAuditoria, Usuario
 from app.repositories.auditorias_repo import buscar_anexo
 from app.repositories.trilha_repo import registrar_trilha_auditoria
-from app.services.auditorias_service import carregar_auditoria_no_alcance
+from app.services.auditorias_service import carregar_auditoria_resumo_no_alcance
 
 logger = logging.getLogger("sga.anexos")
 
@@ -103,7 +103,7 @@ def salvar_anexo(
     upload: UploadFile,
     settings: Settings,
 ) -> AnexoAuditoria:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     exigir_auditoria_em_elaboracao(auditoria.status)
 
     nome_original = sanear_nome_original(upload.filename)
@@ -158,7 +158,7 @@ def obter_anexo_para_download(
     anexo_id: int,
     settings: Settings,
 ) -> tuple[AnexoAuditoria, Path]:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     anexo = buscar_anexo(session, anexo_id)
     if anexo is None or anexo.auditoria_id != auditoria.id:
         raise RecursoNaoEncontradoError("Anexo não encontrado neste relatório.")
@@ -178,7 +178,7 @@ def remover_anexo(
     anexo_id: int,
     settings: Settings,
 ) -> None:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     exigir_auditoria_em_elaboracao(auditoria.status)
     anexo = buscar_anexo(session, anexo_id)
     if anexo is None or anexo.auditoria_id != auditoria.id:

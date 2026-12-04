@@ -23,7 +23,7 @@ from app.schemas.gestao_siai import (
     PendenciaUpdateRequest,
     RecuperacaoCreateRequest,
 )
-from app.services.auditorias.alcance import carregar_auditoria_no_alcance, equipe_do_ator
+from app.services.auditorias.alcance import carregar_auditoria_resumo_no_alcance, equipe_do_ator
 
 
 def _validar_atividade_da_auditoria(
@@ -83,7 +83,7 @@ def criar_pendencia(
     auditoria_id: int,
     dados: PendenciaCreateRequest,
 ) -> PendenciaUnidade:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     _validar_atividade_da_auditoria(
         session,
         auditoria_id=auditoria.id,
@@ -130,11 +130,13 @@ def atualizar_pendencia(
     pendencia = buscar_pendencia_por_id(session, pendencia_id)
     if pendencia is None:
         raise RecursoNaoEncontradoError("Pendência da unidade não encontrada.")
-    carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=pendencia.auditoria_origem_id)
+    carregar_auditoria_resumo_no_alcance(
+        session, ator=ator, auditoria_id=pendencia.auditoria_origem_id
+    )
 
     campos = dados.model_fields_set
     if "auditoria_solucao_id" in campos and dados.auditoria_solucao_id is not None:
-        auditoria_solucao, _ = carregar_auditoria_no_alcance(
+        auditoria_solucao = carregar_auditoria_resumo_no_alcance(
             session,
             ator=ator,
             auditoria_id=dados.auditoria_solucao_id,
@@ -204,7 +206,7 @@ def criar_recuperacao(
     auditoria_id: int,
     dados: RecuperacaoCreateRequest,
 ) -> RecuperacaoFinanceira:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     _validar_atividade_da_auditoria(
         session,
         auditoria_id=auditoria.id,
@@ -250,7 +252,7 @@ def remover_recuperacao(
     recuperacao = buscar_recuperacao_por_id(session, recuperacao_id)
     if recuperacao is None:
         raise RecursoNaoEncontradoError("Recuperação financeira não encontrada.")
-    auditoria, _ = carregar_auditoria_no_alcance(
+    auditoria = carregar_auditoria_resumo_no_alcance(
         session, ator=ator, auditoria_id=recuperacao.auditoria_id
     )
     if auditoria.status == StatusAuditoria.CONCLUIDO:

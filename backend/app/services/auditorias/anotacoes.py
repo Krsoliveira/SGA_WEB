@@ -19,7 +19,7 @@ from app.schemas.auditorias import (
     AnotacaoRevisaoCreateRequest,
     AnotacaoRevisaoResponderRequest,
 )
-from app.services.auditorias.alcance import carregar_auditoria_no_alcance
+from app.services.auditorias.alcance import carregar_auditoria_resumo_no_alcance
 
 
 def _carregar_atividade_da_auditoria(
@@ -60,7 +60,7 @@ def listar_anotacoes_atividade(
     page: int = 1,
     size: int = DEFAULT_PAGE_SIZE,
 ) -> PaginaResultado[AtividadeAnotacaoRevisao]:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     atividade = _carregar_atividade_da_auditoria(session, auditoria, atividade_id)
     return listar_anotacoes_atividade_paginado(
         session,
@@ -82,7 +82,7 @@ def criar_anotacao_revisao(
         raise AcessoNegadoError(
             "Apenas gerentes ou administradores podem registrar anotações de revisão."
         )
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     if auditoria.status == StatusAuditoria.CONCLUIDO:
         raise ConflitoDeEstadoError(
             "Relatório concluído está bloqueado para novas anotações de revisão."
@@ -118,7 +118,7 @@ def responder_anotacao_revisao(
     anotacao_id: int,
     dados: AnotacaoRevisaoResponderRequest,
 ) -> AtividadeAnotacaoRevisao:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     if auditoria.status in (StatusAuditoria.CONCLUIDO, StatusAuditoria.APROVADO):
         raise ConflitoDeEstadoError(
             f"Relatório em estado '{auditoria.status}' não permite responder anotações de revisão."
@@ -159,7 +159,7 @@ def sanar_anotacao_revisao(
         raise AcessoNegadoError(
             "Apenas gerentes ou administradores podem marcar anotações como sanadas."
         )
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     if auditoria.status == StatusAuditoria.CONCLUIDO:
         raise ConflitoDeEstadoError(
             "Relatório concluído está bloqueado para alterações em anotações de revisão."
@@ -190,7 +190,7 @@ def marcar_anotacao_lida(
     atividade_id: int,
     anotacao_id: int,
 ) -> AtividadeAnotacaoRevisao:
-    auditoria, _ = carregar_auditoria_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
+    auditoria = carregar_auditoria_resumo_no_alcance(session, ator=ator, auditoria_id=auditoria_id)
     atividade = _carregar_atividade_da_auditoria(session, auditoria, atividade_id)
     anotacao = _carregar_anotacao_da_atividade(session, atividade, anotacao_id)
 

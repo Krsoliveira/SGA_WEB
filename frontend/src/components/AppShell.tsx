@@ -1,6 +1,7 @@
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined'
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
 import Box from '@mui/material/Box'
+import CircularProgress from '@mui/material/CircularProgress'
 import Divider from '@mui/material/Divider'
 import Drawer from '@mui/material/Drawer'
 import IconButton from '@mui/material/IconButton'
@@ -11,13 +12,13 @@ import ListItemText from '@mui/material/ListItemText'
 import ListSubheader from '@mui/material/ListSubheader'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
-import { Link as RouterLink, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom'
+import { type ReactNode, Suspense } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { SIDEBAR_WIDTH_PX } from '../theme'
 import { HUB_NAV_SECOES, itemAtivo } from './hubNav'
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children }: { children?: ReactNode }) {
   const { usuario, logout } = useAuth()
   const loc = useLocation()
   const role = usuario?.role
@@ -116,7 +117,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Box>
       </Drawer>
       <Box component="main" sx={{ flex: 1, p: 3, maxWidth: 1200 }}>
-        {children}
+        {children ?? (
+          <Suspense
+            fallback={
+              <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}>
+                <CircularProgress />
+              </Box>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        )}
       </Box>
     </Box>
   )

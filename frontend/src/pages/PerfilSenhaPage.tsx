@@ -9,7 +9,6 @@ import { type FormEvent, useState } from 'react'
 import { alterarPropriaSenha } from '../api/auth'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
-import { AppShell } from '../components/AppShell'
 
 const TEM_LETRA = /[a-zA-Z]/
 const TEM_NUMERO = /\d/
@@ -93,7 +92,7 @@ export function PerfilSenhaPage() {
   }
 
   return (
-    <AppShell>
+    <>
       <Typography variant="h5" component="h1" sx={{ mb: 0.75, fontWeight: 700 }}>
         Alterar senha
       </Typography>
@@ -183,6 +182,6 @@ export function PerfilSenhaPage() {
           </Box>
         </Box>
       </Paper>
-    </AppShell>
+    </>
   )
 }

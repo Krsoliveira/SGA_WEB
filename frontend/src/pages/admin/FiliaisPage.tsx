@@ -35,7 +35,7 @@ import {
 import { ApiError } from '../../api/client'
 import { listarCatalogoAtividades, listarTiposNegocio } from '../../api/identidade'
 import { useAuth } from '../../auth/useAuth'
-import { AppShell } from '../../components/AppShell'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import type { FilialCatalogoItem, FilialOutput } from '../../types/api'
 
 type FiltroStatusFilial = 'TODAS' | 'ATIVAS' | 'INATIVAS'
@@ -65,6 +65,7 @@ export function FiliaisPage() {
 
   const [filtroStatus, setFiltroStatus] = useState<FiltroStatusFilial>('TODAS')
   const [busca, setBusca] = useState('')
+  const buscaDebounced = useDebouncedValue(busca, 300)
 
   const [editando, setEditando] = useState<FilialOutput | null>(null)
   const [editNome, setEditNome] = useState('')
@@ -83,6 +84,7 @@ export function FiliaisPage() {
     queryKey: ['tipos-negocio'],
     enabled: Boolean(token),
     queryFn: () => listarTiposNegocio(token!),
+    staleTime: 5 * 60_000,
   })
 
   const catalogoQuery = useQuery({
@@ -101,11 +103,11 @@ export function FiliaisPage() {
     filtroStatus === 'ATIVAS' ? true : filtroStatus === 'INATIVAS' ? false : null
 
   const filiaisQuery = useQuery({
-    queryKey: ['filiais', 'admin', filtroStatus, busca],
+    queryKey: ['filiais', 'admin', filtroStatus, buscaDebounced],
     enabled: Boolean(token),
     queryFn: () =>
       listarFiliais(token!, {
-        busca: busca.trim() || undefined,
+        busca: buscaDebounced.trim() || undefined,
         ativa: filtroAtivaParam,
       }),
   })
@@ -281,7 +283,7 @@ export function FiliaisPage() {
   const itensFiliais = filiaisQuery.data?.items ?? []
 
   return (
-    <AppShell>
+    <>
       <Typography variant="h5" component="h1" sx={{ mb: 1, fontWeight: 700 }}>
         Unidades (filiais)
       </Typography>
@@ -853,6 +855,6 @@ export function FiliaisPage() {
           </Button>
         </DialogActions>
       </Dialog>
-    </AppShell>
+    </>
   )
 }

@@ -5,7 +5,10 @@ from app.repositories.auditorias_repo import (
     DirecaoOrdenacao,
     FiltrosAuditoria,
 )
-from app.services.auditorias.alcance import carregar_auditoria_no_alcance
+from app.services.auditorias.alcance import (
+    carregar_auditoria_no_alcance,
+    carregar_auditoria_resumo_no_alcance,
+)
 from app.services.auditorias.anotacoes import (
     criar_anotacao_revisao,
     listar_anotacoes_atividade,
@@ -43,6 +46,7 @@ __all__ = [
     "atualizar_auditoria",
     "atualizar_plano_acao",
     "carregar_auditoria_no_alcance",
+    "carregar_auditoria_resumo_no_alcance",
     "concluir_auditoria",
     "criar_anotacao_revisao",
     "criar_atividade",

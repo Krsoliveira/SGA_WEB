@@ -1,10 +1,14 @@
 from datetime import UTC, datetime
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.errors import AcessoNegadoError, RecursoNaoEncontradoError
 from app.domain.enums import Role
+from app.services.auditorias.alcance import carregar_auditoria_resumo_no_alcance
 from tests.helpers import (
     abrir_auditoria,
     avaliar_e_submeter,
@@ -117,3 +121,47 @@ def test_alcance_por_objeto_listagem_e_kpis_do_dashboard_batem_com_a_lista(
 
     assert api_client.get("/api/v1/auditorias").status_code == 401
     assert api_client.get("/api/v1/dashboard/resumo").status_code == 401
+
+
+def test_carregar_auditoria_resumo_no_alcance_respeita_anti_idor_e_nao_carrega_relacoes(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    admin = criar_usuario(db_session, codigo="ADM-R1", username="adm.r1", role=Role.ADMIN)
+    gerente = criar_usuario(db_session, codigo="GER-R1", username="ger.r1", role=Role.MANAGER)
+    auditor_a = criar_usuario(
+        db_session, codigo="AUD-R1", username="aud.r1", role=Role.AUDITOR, gerente_id=gerente.id
+    )
+    auditor_b = criar_usuario(db_session, codigo="AUD-R2", username="aud.r2", role=Role.AUDITOR)
+    categoria = criar_categoria(db_session, "Estoque")
+    filial = criar_filial(db_session, "Filial Resumo")
+    tipo_geral = garantir_tipo_negocio_geral(db_session)
+    criar_catalogo_atividade(
+        db_session,
+        tipo_negocio=tipo_geral,
+        titulo="Atividade resumo",
+        descricao="Passo resumo",
+    )
+    auditoria_dados = abrir_auditoria(
+        api_client, headers_de(auditor_a, test_settings), categoria=categoria, filial=filial
+    )
+    auditoria_id = auditoria_dados["id"]
+    assert isinstance(auditoria_id, int)
+
+    db_session.expire_all()
+    resumo = carregar_auditoria_resumo_no_alcance(db_session, auditor_a, auditoria_id)
+    assert resumo.id == auditoria_id
+    unloaded = sa_inspect(resumo).unloaded
+    assert {"atividades", "anexos", "vinculos_equipe", "categoria", "filial"}.issubset(unloaded)
+
+    assert carregar_auditoria_resumo_no_alcance(db_session, gerente, auditoria_id).id == (
+        auditoria_id
+    )
+    assert carregar_auditoria_resumo_no_alcance(db_session, admin, auditoria_id).id == auditoria_id
+
+    with pytest.raises(AcessoNegadoError):
+        carregar_auditoria_resumo_no_alcance(db_session, auditor_b, auditoria_id)
+
+    with pytest.raises(RecursoNaoEncontradoError):
+        carregar_auditoria_resumo_no_alcance(db_session, admin, 999999)
