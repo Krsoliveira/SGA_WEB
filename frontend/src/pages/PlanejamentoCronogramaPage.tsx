@@ -14,6 +14,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Divider from '@mui/material/Divider'
+import LinearProgress from '@mui/material/LinearProgress'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Skeleton from '@mui/material/Skeleton'
@@ -29,6 +30,7 @@ import TableRow from '@mui/material/TableRow'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { alpha } from '@mui/material/styles'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
@@ -81,13 +83,24 @@ const SITUACOES_CRONOGRAMA: {
 
 const META_SITUACAO_CRONOGRAMA: Record<
   SituacaoCronograma,
-  { rotulo: string; cor: 'info' | 'warning' | 'success' | 'error' | 'default' }
+  {
+    rotulo: string
+    cor: 'info' | 'warning' | 'success' | 'error' | 'default'
+    corHex: string
+    corTextoHex: string
+  }
 > = {
-  PLANEJADA: { rotulo: 'Planejada', cor: 'info' },
-  EM_EXECUCAO: { rotulo: 'Em execução', cor: 'warning' },
-  REALIZADA: { rotulo: 'Realizada', cor: 'success' },
-  ADIADA: { rotulo: 'Adiada', cor: 'warning' },
-  CANCELADA: { rotulo: 'Cancelada', cor: 'error' },
+  PLANEJADA: { rotulo: 'Planejada', cor: 'info', corHex: '#38BDF8', corTextoHex: '#7DD3FC' },
+  EM_EXECUCAO: { rotulo: 'Em execução', cor: 'warning', corHex: '#F59E0B', corTextoHex: '#FCD34D' },
+  REALIZADA: { rotulo: 'Realizada', cor: 'success', corHex: '#10B981', corTextoHex: '#6EE7B7' },
+  ADIADA: { rotulo: 'Adiada', cor: 'warning', corHex: '#F59E0B', corTextoHex: '#FCD34D' },
+  CANCELADA: { rotulo: 'Cancelada', cor: 'error', corHex: '#F87171', corTextoHex: '#FCA5A5' },
+}
+
+function corExecucaoPercentual(percentual: number): string {
+  if (percentual >= 80) return '#10B981'
+  if (percentual >= 50) return '#F59E0B'
+  return percentual > 0 ? '#38BDF8' : '#64748B'
 }
 
 function extrairMensagemErro(err: unknown, fallback: string): string {
@@ -863,12 +876,26 @@ export function PlanejamentoCronogramaPage() {
         </Alert>
       )}
 
-      <Paper sx={{ overflow: 'hidden' }}>
+      <Paper
+        variant="outlined"
+        sx={{
+          overflow: 'hidden',
+          bgcolor: '#141923',
+          borderRadius: '20px',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+        }}
+      >
         <Tabs
           value={abaAtiva}
           onChange={trocarAba}
           aria-label="Abas de planejamento anual e cronograma de visitas"
-          sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
+          sx={{
+            px: 2,
+            bgcolor: '#0F131C',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            '& .MuiTabs-indicator': { bgcolor: '#38BDF8' },
+            '& .MuiTab-root.Mui-selected': { color: '#38BDF8' },
+          }}
         >
           <Tab
             icon={<TableChartOutlinedIcon fontSize="small" />}
@@ -894,8 +921,15 @@ export function PlanejamentoCronogramaPage() {
                 gap: 2,
               }}
             >
-              <Card variant="outlined">
-                <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  bgcolor: '#0F131C',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(255, 255, 255, 0.06)',
+                }}
+              >
+                <CardContent sx={{ py: 1.75, '&:last-child': { pb: 1.75 } }}>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                     Total Planejado
                   </Typography>
@@ -904,7 +938,7 @@ export function PlanejamentoCronogramaPage() {
                   ) : (
                     <Typography
                       variant="h5"
-                      sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+                      sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: '#F8FAFC' }}
                     >
                       {formatarInteiro(matriz.data?.total_planejado ?? 0)}
                     </Typography>
@@ -912,8 +946,15 @@ export function PlanejamentoCronogramaPage() {
                 </CardContent>
               </Card>
 
-              <Card variant="outlined">
-                <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  bgcolor: '#0F131C',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(16, 185, 129, 0.22)',
+                }}
+              >
+                <CardContent sx={{ py: 1.75, '&:last-child': { pb: 1.75 } }}>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                     Total Realizado
                   </Typography>
@@ -922,8 +963,7 @@ export function PlanejamentoCronogramaPage() {
                   ) : (
                     <Typography
                       variant="h5"
-                      color="success.dark"
-                      sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+                      sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: '#6EE7B7' }}
                     >
                       {formatarInteiro(matriz.data?.total_realizado ?? 0)}
                     </Typography>
@@ -931,8 +971,15 @@ export function PlanejamentoCronogramaPage() {
                 </CardContent>
               </Card>
 
-              <Card variant="outlined">
-                <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  bgcolor: '#0F131C',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(56, 189, 248, 0.22)',
+                }}
+              >
+                <CardContent sx={{ py: 1.75, '&:last-child': { pb: 1.75 } }}>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                     % Execução
                   </Typography>
@@ -941,8 +988,7 @@ export function PlanejamentoCronogramaPage() {
                   ) : (
                     <Typography
                       variant="h5"
-                      color="primary.main"
-                      sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+                      sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: '#7DD3FC' }}
                     >
                       {formatarPercentual(matriz.data?.percentual_execucao ?? 0)}
                     </Typography>
@@ -1060,9 +1106,54 @@ export function PlanejamentoCronogramaPage() {
                         </TableCell>
                         <TableCell
                           align="right"
-                          sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
+                          sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 148 }}
                         >
-                          {formatarPercentual(linha.percentual_execucao)}
+                          {(() => {
+                            const pct = Number(linha.percentual_execucao) || 0
+                            const pctClamped = Math.min(100, Math.max(0, pct))
+                            const corBarra = corExecucaoPercentual(pct)
+                            return (
+                              <Box
+                                sx={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'flex-end',
+                                  gap: 1.25,
+                                  width: '100%',
+                                }}
+                              >
+                                <LinearProgress
+                                  variant="determinate"
+                                  value={pctClamped}
+                                  aria-label={`Execução de ${linha.filial_nome}`}
+                                  sx={{
+                                    flex: 1,
+                                    minWidth: 64,
+                                    maxWidth: 96,
+                                    height: 7,
+                                    borderRadius: 999,
+                                    bgcolor: 'rgba(255, 255, 255, 0.08)',
+                                    '& .MuiLinearProgress-bar': {
+                                      borderRadius: 999,
+                                      bgcolor: corBarra,
+                                    },
+                                  }}
+                                />
+                                <Typography
+                                  component="span"
+                                  variant="body2"
+                                  sx={{
+                                    fontWeight: 600,
+                                    fontVariantNumeric: 'tabular-nums',
+                                    minWidth: 48,
+                                    textAlign: 'right',
+                                  }}
+                                >
+                                  {formatarPercentual(linha.percentual_execucao)}
+                                </Typography>
+                              </Box>
+                            )
+                          })()}
                         </TableCell>
                         {podeGerenciar && (
                           <TableCell align="right">
@@ -1264,7 +1355,7 @@ export function PlanejamentoCronogramaPage() {
                                 Relatório:{' '}
                                 <RouterLink
                                   to={`/auditorias/${visita.auditoria_id}`}
-                                  style={{ color: 'inherit', fontWeight: 600 }}
+                                  style={{ color: '#38BDF8', fontWeight: 600, textDecoration: 'none' }}
                                 >
                                   {visita.auditoria_codigo}
                                 </RouterLink>
@@ -1313,10 +1404,13 @@ export function PlanejamentoCronogramaPage() {
                           <TableCell>
                             <Chip
                               label={meta.rotulo}
-                              color={meta.cor}
                               size="small"
-                              variant="outlined"
-                              sx={{ fontWeight: 600 }}
+                              sx={{
+                                fontWeight: 600,
+                                bgcolor: alpha(meta.corHex, 0.16),
+                                color: meta.corTextoHex,
+                                border: `1px solid ${alpha(meta.corHex, 0.28)}`,
+                              }}
                             />
                           </TableCell>
                           {podeGerenciar && (
