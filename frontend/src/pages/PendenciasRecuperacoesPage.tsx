@@ -29,6 +29,7 @@ import TableRow from '@mui/material/TableRow'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { alpha } from '@mui/material/styles'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
@@ -54,12 +55,17 @@ const SITUACOES_PENDENCIA: {
 
 const META_SITUACAO: Record<
   SituacaoPendencia,
-  { rotulo: string; cor: 'warning' | 'info' | 'success' | 'error' }
+  {
+    rotulo: string
+    cor: 'warning' | 'info' | 'success' | 'error'
+    corHex: string
+    corTextoHex: string
+  }
 > = {
-  ABERTA: { rotulo: 'Aberta', cor: 'warning' },
-  EM_ANDAMENTO: { rotulo: 'Em andamento', cor: 'info' },
-  SOLUCIONADA: { rotulo: 'Solucionada', cor: 'success' },
-  REINCIDENTE: { rotulo: 'Reincidente', cor: 'error' },
+  ABERTA: { rotulo: 'Aberta', cor: 'warning', corHex: '#F59E0B', corTextoHex: '#FCD34D' },
+  EM_ANDAMENTO: { rotulo: 'Em andamento', cor: 'info', corHex: '#38BDF8', corTextoHex: '#7DD3FC' },
+  SOLUCIONADA: { rotulo: 'Solucionada', cor: 'success', corHex: '#10B981', corTextoHex: '#6EE7B7' },
+  REINCIDENTE: { rotulo: 'Reincidente', cor: 'error', corHex: '#F87171', corTextoHex: '#FCA5A5' },
 }
 
 function extrairMensagemErro(err: unknown, fallback: string): string {
@@ -299,12 +305,26 @@ export function PendenciasRecuperacoesPage() {
         </Alert>
       )}
 
-      <Paper sx={{ overflow: 'hidden' }}>
+      <Paper
+        variant="outlined"
+        sx={{
+          overflow: 'hidden',
+          bgcolor: '#141923',
+          borderRadius: '20px',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+        }}
+      >
         <Tabs
           value={abaAtiva}
           onChange={trocarAba}
           aria-label="Abas de pendências e recuperação financeira"
-          sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
+          sx={{
+            px: 2,
+            bgcolor: '#0F131C',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            '& .MuiTabs-indicator': { bgcolor: '#38BDF8' },
+            '& .MuiTab-root.Mui-selected': { color: '#38BDF8' },
+          }}
         >
           <Tab
             icon={<PendingActionsOutlinedIcon fontSize="small" />}
@@ -442,7 +462,7 @@ export function PendenciasRecuperacoesPage() {
                           <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
                             <RouterLink
                               to={`/auditorias/${p.auditoria_origem_id}`}
-                              style={{ color: 'inherit', fontWeight: 600 }}
+                              style={{ color: '#38BDF8', fontWeight: 600, textDecoration: 'none' }}
                             >
                               {p.auditoria_origem_codigo}
                             </RouterLink>
@@ -465,18 +485,24 @@ export function PendenciasRecuperacoesPage() {
                             <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
                               <Chip
                                 label={meta.rotulo}
-                                color={meta.cor}
                                 size="small"
-                                variant="outlined"
-                                sx={{ fontWeight: 600 }}
+                                sx={{
+                                  fontWeight: 600,
+                                  bgcolor: alpha(meta.corHex, 0.16),
+                                  color: meta.corTextoHex,
+                                  border: `1px solid ${alpha(meta.corHex, 0.28)}`,
+                                }}
                               />
                               {p.reincidente && p.situacao !== 'REINCIDENTE' && (
                                 <Chip
                                   label="Reincidente"
-                                  color="error"
                                   size="small"
-                                  variant="outlined"
-                                  sx={{ fontWeight: 600 }}
+                                  sx={{
+                                    fontWeight: 600,
+                                    bgcolor: 'rgba(248, 113, 113, 0.16)',
+                                    color: '#FCA5A5',
+                                    border: '1px solid rgba(248, 113, 113, 0.28)',
+                                  }}
                                 />
                               )}
                             </Stack>
@@ -570,15 +596,24 @@ export function PendenciasRecuperacoesPage() {
                 )}
               </Box>
 
-              <Card variant="outlined" sx={{ minWidth: 240 }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  minWidth: 240,
+                  bgcolor: '#0F131C',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(245, 158, 11, 0.24)',
+                  backgroundImage:
+                    'radial-gradient(circle at 90% 50%, rgba(245, 158, 11, 0.14), transparent 70%)',
+                }}
+              >
                 <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                     Total recuperado ({formatarInteiro(totalRec)} registros)
                   </Typography>
                   <Typography
                     variant="h6"
-                    color="success.dark"
-                    sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+                    sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: '#6EE7B7' }}
                   >
                     {formatarMoedaBrl(totalRecuperadoBrl)}
                   </Typography>
@@ -642,7 +677,7 @@ export function PendenciasRecuperacoesPage() {
                       <TableRow key={r.id} hover>
                         <TableCell
                           align="right"
-                          sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'success.dark' }}
+                          sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: '#6EE7B7' }}
                         >
                           {formatarMoedaBrl(r.valor)}
                         </TableCell>
@@ -653,7 +688,7 @@ export function PendenciasRecuperacoesPage() {
                         <TableCell sx={{ fontVariantNumeric: 'tabular-nums' }}>
                           <RouterLink
                             to={`/auditorias/${r.auditoria_id}`}
-                            style={{ color: 'inherit', fontWeight: 600 }}
+                            style={{ color: '#38BDF8', fontWeight: 600, textDecoration: 'none' }}
                           >
                             {r.auditoria_codigo}
                           </RouterLink>
