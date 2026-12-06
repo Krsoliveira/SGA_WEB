@@ -470,3 +470,73 @@ def test_cronograma_crud_dias_uteis_validacoes_e_bloqueios(
     # Visita sem auditoria concluída pode ser removida (204); inexistente -> 404
     assert api_client.delete(f"/api/v1/cronograma/{v2_id}", headers=h_adm).status_code == 204
     assert api_client.delete("/api/v1/cronograma/999999", headers=h_adm).status_code == 404
+
+
+def test_cronograma_gerente_nao_vincula_auditoria_fora_da_sua_equipe(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    """Abuso BOLA: gerente só vincula ao cronograma auditoria dentro do seu alcance."""
+    gerente = criar_usuario(db_session, codigo="GER-BO1", username="ger.bo1", role=Role.MANAGER)
+    gerente_externo = criar_usuario(
+        db_session, codigo="GER-BO2", username="ger.bo2", role=Role.MANAGER
+    )
+    auditor_da_equipe = criar_usuario(
+        db_session,
+        codigo="AUD-BO1",
+        username="aud.bo1",
+        role=Role.AUDITOR,
+        gerente_id=gerente.id,
+    )
+    auditor_externo = criar_usuario(
+        db_session,
+        codigo="AUD-BO2",
+        username="aud.bo2",
+        role=Role.AUDITOR,
+        gerente_id=gerente_externo.id,
+    )
+    categoria = criar_categoria(db_session, "Cronograma BOLA")
+    filial = criar_filial(db_session, "Filial Cron BOLA")
+
+    h_ger = headers_de(gerente, test_settings)
+    auditoria_da_equipe = abrir_auditoria(
+        api_client,
+        headers_de(auditor_da_equipe, test_settings),
+        categoria=categoria,
+        filial=filial,
+        data_inicio="2026-06-01",
+    )
+    auditoria_externa = abrir_auditoria(
+        api_client,
+        headers_de(auditor_externo, test_settings),
+        categoria=categoria,
+        filial=filial,
+        data_inicio="2026-06-01",
+    )
+    corpo_base = {
+        "filial_id": filial.id,
+        "data_inicio_prevista": "2026-06-01",
+        "data_fim_prevista": "2026-06-05",
+    }
+
+    bloqueada_na_criacao = api_client.post(
+        "/api/v1/cronograma",
+        headers=h_ger,
+        json={**corpo_base, "auditoria_id": auditoria_externa["id"]},
+    )
+    assert bloqueada_na_criacao.status_code == 403
+
+    criada = api_client.post(
+        "/api/v1/cronograma",
+        headers=h_ger,
+        json={**corpo_base, "auditoria_id": auditoria_da_equipe["id"]},
+    )
+    assert criada.status_code == 201, criada.text
+
+    bloqueada_na_atualizacao = api_client.patch(
+        f"/api/v1/cronograma/{criada.json()['id']}",
+        headers=h_ger,
+        json={"auditoria_id": auditoria_externa["id"]},
+    )
+    assert bloqueada_na_atualizacao.status_code == 403
