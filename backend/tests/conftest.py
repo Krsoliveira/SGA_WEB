@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
 from app.core.database import get_db
-from app.core.rate_limit import login_rate_limiter
+from app.core.rate_limit import login_rate_limiter, password_change_rate_limiter
 from app.main import create_app
 from app.models import Base
 from app.models.entities import TipoNegocio
@@ -88,6 +88,7 @@ def api_client(
 ) -> Generator[TestClient, None, None]:
     """Cliente HTTP integrado ao banco relacional de teste e com rate limiter isolado."""
     login_rate_limiter.limpar()
+    password_change_rate_limiter.limpar()
     testing_session_factory = sessionmaker(
         bind=relational_engine,
         autoflush=False,
@@ -112,3 +113,4 @@ def api_client(
         yield client
 
     login_rate_limiter.limpar()
+    password_change_rate_limiter.limpar()
