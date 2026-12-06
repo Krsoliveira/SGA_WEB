@@ -32,11 +32,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
 
+    docs_paths = (
+        (
+            f"{cfg.api_v1_prefix}/docs",
+            f"{cfg.api_v1_prefix}/docs/oauth2-redirect",
+            f"{cfg.api_v1_prefix}/redoc",
+        )
+        if exibir_docs
+        else ()
+    )
     # SecurityHeadersMiddleware fica interno ao CORSMiddleware para que respostas
     # 4xx/429/500 também recebam cabeçalhos CORS nas origens autorizadas.
     app.add_middleware(
         SecurityHeadersMiddleware,
-        is_production=cfg.environment == "production",
+        enable_hsts=cfg.environment in ("production", "staging"),
+        docs_paths=docs_paths,
     )
     app.add_middleware(
         CORSMiddleware,
