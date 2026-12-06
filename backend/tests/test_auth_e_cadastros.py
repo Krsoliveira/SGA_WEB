@@ -1126,3 +1126,35 @@ def test_cli_seed_admin_idempotente_e_exige_variaveis_de_ambiente(
         get_session_factory.cache_clear()
         get_engine.cache_clear()
         get_settings.cache_clear()
+
+
+def test_perfil_senha_aplica_rate_limit_contra_forca_bruta(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    auditor = _criar_usuario_fixture(
+        db_session,
+        codigo="AUD-RL1",
+        username="auditor.rl",
+        nome_completo="Auditor Rate Limit",
+        senha="SenhaInicial1",
+        role=Role.AUDITOR,
+    )
+    headers = _headers_auth(auditor, test_settings)
+
+    for _ in range(5):
+        resp = api_client.patch(
+            "/api/v1/perfil/senha",
+            headers=headers,
+            json={"senha_atual": "SenhaErrada999", "nova_senha": "NovaSenhaForte2"},
+        )
+        assert resp.status_code == 400
+
+    bloqueado = api_client.patch(
+        "/api/v1/perfil/senha",
+        headers=headers,
+        json={"senha_atual": "SenhaErrada999", "nova_senha": "NovaSenhaForte2"},
+    )
+    assert bloqueado.status_code == 429
+    assert int(bloqueado.headers["Retry-After"]) >= 1

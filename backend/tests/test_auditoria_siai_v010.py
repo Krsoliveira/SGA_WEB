@@ -473,3 +473,34 @@ def test_historico_visitas_oculta_rascunho_de_outro_auditor_e_mostra_concluido(
     assert "Rascunho confidencial do colega" not in observacoes
     assert "Relatório concluído do colega" in observacoes
     assert "Meu rascunho anterior" in observacoes
+
+
+def test_criar_auditoria_deduplica_id_repetido_entre_extras_e_perpetuar(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    auditor = criar_usuario(db_session, codigo="AUD-DD1", username="aud.dd1", role=Role.AUDITOR)
+    categoria = criar_categoria(db_session, "Dedup Catálogo")
+    tipo = garantir_tipo_negocio_geral(db_session)
+    item = criar_catalogo_atividade(
+        db_session, tipo_negocio=tipo, titulo="Conferência Duplicada", peso=Decimal("1.0")
+    )
+    filial = criar_filial(db_session, "Filial Dedup")
+    db_session.commit()
+
+    resposta = api_client.post(
+        "/api/v1/auditorias",
+        headers=headers_de(auditor, test_settings),
+        json={
+            "categoria_id": categoria.id,
+            "filial_id": filial.id,
+            "data_inicio": "2026-06-10",
+            "catalogo_somente_auditoria_ids": [item.id],
+            "catalogo_perpetuar_unidade_ids": [item.id],
+        },
+    )
+    assert resposta.status_code == 201, resposta.text
+    atividades = resposta.json()["atividades"]
+    assert len(atividades) == 1
+    assert atividades[0]["catalogo_atividade_uuid"] == str(item.uuid)

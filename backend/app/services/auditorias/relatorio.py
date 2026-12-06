@@ -63,7 +63,7 @@ def criar_auditoria(
     extras = list(dict.fromkeys(dados.catalogo_somente_auditoria_ids))
     perpetuar = list(dict.fromkeys(dados.catalogo_perpetuar_unidade_ids))
     if extras or perpetuar:
-        todos = extras + perpetuar
+        todos = list(dict.fromkeys(extras + perpetuar))
         encontrados = listar_catalogo_ativo_por_ids(
             session,
             catalogo_ids=todos,

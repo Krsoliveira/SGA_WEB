@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Request, status
 
 from app.api.deps import CurrentUserDep, DbSessionDep, SettingsDep
-from app.core.rate_limit import extrair_ip_cliente_confiavel, login_rate_limiter
+from app.core.rate_limit import (
+    extrair_ip_cliente_confiavel,
+    login_rate_limiter,
+    password_change_rate_limiter,
+)
 from app.schemas.auth import AlterarPropriaSenhaRequest, LoginRequest, TokenResponse
 from app.schemas.usuarios import UsuarioOutput
 from app.services.auth_service import alterar_propria_senha, autenticar_usuario
@@ -48,6 +52,8 @@ def atualizar_minha_senha(
 ) -> None:
     """Altera exclusivamente a própria senha mediante comprovação da senha atual."""
     ip_cliente = extrair_ip_cliente_confiavel(request)
+    password_change_rate_limiter.verificar_e_registrar(f"user:{usuario_atual.id}")
+    password_change_rate_limiter.verificar_e_registrar(f"ip:{ip_cliente}")
     alterar_propria_senha(
         session,
         ator=usuario_atual,
