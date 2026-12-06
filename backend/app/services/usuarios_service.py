@@ -181,12 +181,15 @@ def atualizar_usuario_admin(
     if "gerente_id" in campos_enviados:
         _validar_gerente_designado(session, dados.gerente_id, usuario_alvo_id=alvo.id)
 
+    role_alterado = "role" in campos_enviados and dados.role is not None and dados.role != alvo.role
+    senha_redefinida = "nova_senha" in campos_enviados and dados.nova_senha is not None
+
     # Todas as validações passaram: mutação atômica do agregado
     if "nome_completo" in campos_enviados and dados.nome_completo is not None:
         alvo.nome_completo = dados.nome_completo
     if "username" in campos_enviados and dados.username is not None:
         alvo.username = dados.username
-    if "role" in campos_enviados and dados.role is not None:
+    if role_alterado and dados.role is not None:
         alvo.role = dados.role
     if "ativo" in campos_enviados and dados.ativo is not None:
         alvo.ativo = dados.ativo
@@ -196,8 +199,10 @@ def atualizar_usuario_admin(
         alvo.cargo_funcional = dados.cargo_funcional
     if "data_admissao" in campos_enviados:
         alvo.data_admissao = dados.data_admissao
-    if "nova_senha" in campos_enviados and dados.nova_senha is not None:
+    if senha_redefinida and dados.nova_senha is not None:
         alvo.senha_hash = gerar_hash_senha(dados.nova_senha)
+    if role_alterado or senha_redefinida:
+        alvo.token_version += 1
 
     session.flush()
     registrar_trilha_auditoria(

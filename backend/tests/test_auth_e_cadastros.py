@@ -46,7 +46,12 @@ def _criar_usuario_fixture(
 
 
 def _headers_auth(usuario: Usuario, settings: Settings) -> dict[str, str]:
-    token, _ = criar_access_token(usuario_id=usuario.id, role=usuario.role, settings=settings)
+    token, _ = criar_access_token(
+        usuario_id=usuario.id,
+        role=usuario.role,
+        token_version=usuario.token_version,
+        settings=settings,
+    )
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -140,13 +145,20 @@ def test_login_fluxo_completo_e_mensagens_identicas_anti_enumeracao(
     # Token com claims malformados (sub não numérico e role inexistente)
     segredo = test_settings.jwt_secret_key.get_secret_value()
     agora_ts = int(datetime.now(UTC).timestamp())
+    claims_base = {
+        "tv": 0,
+        "iss": test_settings.jwt_issuer,
+        "aud": test_settings.jwt_audience,
+        "iat": agora_ts,
+        "exp": agora_ts + 600,
+    }
     token_sub_invalido = jwt.encode(
-        {"sub": "abc", "role": "AUDITOR", "iat": agora_ts, "exp": agora_ts + 600},
+        {**claims_base, "sub": "abc", "role": "AUDITOR"},
         segredo,
         algorithm="HS256",
     )
     token_role_invalido = jwt.encode(
-        {"sub": str(ativo.id), "role": "SUPERROOT", "iat": agora_ts, "exp": agora_ts + 600},
+        {**claims_base, "sub": str(ativo.id), "role": "SUPERROOT"},
         segredo,
         algorithm="HS256",
     )
@@ -1158,3 +1170,143 @@ def test_perfil_senha_aplica_rate_limit_contra_forca_bruta(
     )
     assert bloqueado.status_code == 429
     assert int(bloqueado.headers["Retry-After"]) >= 1
+
+
+def test_jwt_valida_iss_aud_e_revoga_sessao_em_troca_de_senha_ou_role(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    admin = _criar_usuario_fixture(
+        db_session,
+        codigo="ADM-TV1",
+        username="admin.tv",
+        nome_completo="Admin Token Version",
+        senha="SenhaAdmin123",
+        role=Role.ADMIN,
+    )
+    auditor = _criar_usuario_fixture(
+        db_session,
+        codigo="AUD-TV1",
+        username="auditor.tv",
+        nome_completo="Auditor Token Version",
+        senha="SenhaInicial1",
+        role=Role.AUDITOR,
+    )
+
+    segredo = (
+        test_settings.jwt_secret_value
+        if hasattr(test_settings, "jwt_secret_value")
+        else test_settings.jwt_secret_key.get_secret_value()
+    )
+    agora_ts = int(datetime.now(UTC).timestamp())
+    for claims_invalidas in (
+        {
+            "sub": str(auditor.id),
+            "role": "AUDITOR",
+            "tv": 0,
+            "iss": "outro-emissor",
+            "aud": test_settings.jwt_audience,
+            "iat": agora_ts,
+            "exp": agora_ts + 600,
+        },
+        {
+            "sub": str(auditor.id),
+            "role": "AUDITOR",
+            "tv": 0,
+            "iss": test_settings.jwt_issuer,
+            "aud": "outra-audiencia",
+            "iat": agora_ts,
+            "exp": agora_ts + 600,
+        },
+        {
+            "sub": str(auditor.id),
+            "role": "AUDITOR",
+            "iss": test_settings.jwt_issuer,
+            "aud": test_settings.jwt_audience,
+            "iat": agora_ts,
+            "exp": agora_ts + 600,
+        },
+        {
+            "sub": str(auditor.id),
+            "role": "AUDITOR",
+            "tv": -1,
+            "iss": test_settings.jwt_issuer,
+            "aud": test_settings.jwt_audience,
+            "iat": agora_ts,
+            "exp": agora_ts + 600,
+        },
+        {
+            "sub": str(auditor.id),
+            "role": "AUDITOR",
+            "tv": True,
+            "iss": test_settings.jwt_issuer,
+            "aud": test_settings.jwt_audience,
+            "iat": agora_ts,
+            "exp": agora_ts + 600,
+        },
+    ):
+        tok = jwt.encode(claims_invalidas, segredo, algorithm="HS256")
+        assert (
+            api_client.get("/api/v1/perfil", headers={"Authorization": f"Bearer {tok}"}).status_code
+            == 401
+        )
+
+    # Login inicial emite token v0 válido
+    login_v0 = api_client.post(
+        "/api/v1/auth/login",
+        json={"identificador": "AUD-TV1", "senha": "SenhaInicial1"},
+    )
+    assert login_v0.status_code == 200
+    headers_v0 = {"Authorization": f"Bearer {login_v0.json()['access_token']}"}
+    assert api_client.get("/api/v1/perfil", headers=headers_v0).status_code == 200
+
+    # Troca da própria senha revoga imediatamente o token anterior (v0 -> v1)
+    assert (
+        api_client.patch(
+            "/api/v1/perfil/senha",
+            headers=headers_v0,
+            json={"senha_atual": "SenhaInicial1", "nova_senha": "NovaSenhaForte2"},
+        ).status_code
+        == 204
+    )
+    assert api_client.get("/api/v1/perfil", headers=headers_v0).status_code == 401
+
+    # Novo login emite token v1 válido
+    login_v1 = api_client.post(
+        "/api/v1/auth/login",
+        json={"identificador": "AUD-TV1", "senha": "NovaSenhaForte2"},
+    )
+    assert login_v1.status_code == 200
+    headers_v1 = {"Authorization": f"Bearer {login_v1.json()['access_token']}"}
+    assert api_client.get("/api/v1/perfil", headers=headers_v1).status_code == 200
+
+    # Alteração de role pelo ADMIN também revoga o token v1 imediatamente
+    headers_admin = _headers_auth(admin, test_settings)
+    assert (
+        api_client.patch(
+            f"/api/v1/usuarios/{auditor.id}",
+            headers=headers_admin,
+            json={"role": "MANAGER"},
+        ).status_code
+        == 200
+    )
+    assert api_client.get("/api/v1/perfil", headers=headers_v1).status_code == 401
+
+    # Redefinição de senha pelo ADMIN também revoga o token subsequente
+    login_v2 = api_client.post(
+        "/api/v1/auth/login",
+        json={"identificador": "AUD-TV1", "senha": "NovaSenhaForte2"},
+    )
+    headers_v2 = {"Authorization": f"Bearer {login_v2.json()['access_token']}"}
+    assert api_client.get("/api/v1/perfil", headers=headers_v2).status_code == 200
+
+    assert (
+        api_client.patch(
+            f"/api/v1/usuarios/{auditor.id}",
+            headers=headers_admin,
+            json={"nova_senha": "SenhaResetAdmin3"},
+        ).status_code
+        == 200
+    )
+    assert api_client.get("/api/v1/perfil", headers=headers_v2).status_code == 401

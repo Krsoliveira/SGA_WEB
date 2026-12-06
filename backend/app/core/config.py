@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     database_url: str = Field(..., min_length=10)
     jwt_secret_key: SecretStr
     jwt_algorithm: Literal["HS256"] = "HS256"
+    jwt_issuer: str = Field(default="sga-api", min_length=3, max_length=120)
+    jwt_audience: str = Field(default="sga-web", min_length=3, max_length=120)
     access_token_expire_minutes: int = Field(default=30, ge=5, le=480)
 
     cors_origins: list[str] = Field(

@@ -50,7 +50,12 @@ def _criar_categoria(session: Session, nome: str, *, ativa: bool = True) -> Cate
 
 
 def _headers(usuario: Usuario, settings: Settings) -> dict[str, str]:
-    token, _ = criar_access_token(usuario_id=usuario.id, role=usuario.role, settings=settings)
+    token, _ = criar_access_token(
+        usuario_id=usuario.id,
+        role=usuario.role,
+        token_version=usuario.token_version,
+        settings=settings,
+    )
     return {"Authorization": f"Bearer {token}"}
 
 

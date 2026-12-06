@@ -35,6 +35,8 @@ def get_current_user(
     usuario = buscar_usuario_por_id(session, payload.usuario_id)
     if usuario is None or not usuario.ativo:
         raise NaoAutenticadoError("Conta inexistente ou desativada.")
+    if usuario.token_version != payload.token_version or usuario.role != payload.role:
+        raise NaoAutenticadoError("Sessão revogada. Faça login novamente.")
     return usuario
 
 

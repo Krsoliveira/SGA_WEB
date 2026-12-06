@@ -35,6 +35,7 @@ def autenticar_usuario(
     token, expires_in = criar_access_token(
         usuario_id=usuario.id,
         role=usuario.role,
+        token_version=usuario.token_version,
         settings=settings,
     )
     registrar_trilha_auditoria(
@@ -61,6 +62,7 @@ def alterar_propria_senha(
         raise DadosInvalidosError("A senha atual informada está incorreta.")
 
     ator.senha_hash = gerar_hash_senha(dados.nova_senha)
+    ator.token_version += 1
     session.flush()
     registrar_trilha_auditoria(
         session,
