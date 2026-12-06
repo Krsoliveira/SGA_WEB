@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.enums import Role, StatusAuditoria, StatusPOP
@@ -117,9 +117,20 @@ def listar_historico_visitas_atividade(
     filial_id: int,
     catalogo_atividade_uuid: UUID,
     excluir_auditoria_id: int,
+    usuario_id: int,
+    role: Role,
+    equipe_ids: set[int],
     limite: int = 2,
 ) -> list[tuple[AtividadeAuditoria, Auditoria]]:
-    """Retorna execuções anteriores do mesmo item de catálogo na mesma unidade."""
+    """Execuções anteriores do mesmo item de catálogo na mesma unidade.
+
+    Relatório concluído é histórico comum da unidade; rascunho só aparece
+    para quem tem alcance sobre ele (autor, gerente da equipe ou admin).
+    """
+    visivel = Auditoria.status == StatusAuditoria.CONCLUIDO
+    alcance = _clausula_alcance(usuario_id=usuario_id, role=role, equipe_ids=equipe_ids)
+    if alcance is not None:
+        visivel = or_(visivel, alcance)
     stmt = (
         select(AtividadeAuditoria, Auditoria)
         .join(Auditoria, AtividadeAuditoria.auditoria_id == Auditoria.id)
@@ -127,6 +138,7 @@ def listar_historico_visitas_atividade(
             Auditoria.filial_id == filial_id,
             AtividadeAuditoria.catalogo_atividade_uuid == catalogo_atividade_uuid,
             Auditoria.id != excluir_auditoria_id,
+            visivel,
         )
         .order_by(
             Auditoria.data_inicio.desc(),

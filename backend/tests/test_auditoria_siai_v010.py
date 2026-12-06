@@ -4,8 +4,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.domain.enums import Role
-from app.models.entities import CatalogoAtividadePadrao
+from app.domain.enums import Role, StatusAuditoria
+from app.models.entities import Auditoria, CatalogoAtividadePadrao
 from app.repositories.filial_catalogo_repo import substituir_vinculos_filial_catalogo
 from tests.helpers import (
     abrir_auditoria,
@@ -406,3 +406,70 @@ def test_historico_visitas_atividade_retorna_ate_2_anteriores_e_bloqueia_idor(
         "catalogo_atividade_uuid": None,
         "visitas": [],
     }
+
+
+def test_historico_visitas_oculta_rascunho_de_outro_auditor_e_mostra_concluido(
+    api_client: TestClient,
+    db_session: Session,
+    test_settings: Settings,
+) -> None:
+    """Abuso BOLA: auditor não lê rascunho alheio da mesma filial; concluído é histórico comum."""
+    dono = criar_usuario(db_session, codigo="AUD-BO1", username="aud.bo1", role=Role.AUDITOR)
+    colega = criar_usuario(db_session, codigo="AUD-BO2", username="aud.bo2", role=Role.AUDITOR)
+    categoria = criar_categoria(db_session, "Histórico BOLA")
+    tipo = garantir_tipo_negocio_geral(db_session)
+    item = criar_catalogo_atividade(
+        db_session, tipo_negocio=tipo, titulo="Estoque", peso=Decimal("1.0")
+    )
+    filial = criar_filial(db_session, "Filial Histórico BOLA")
+    substituir_vinculos_filial_catalogo(db_session, filial_id=filial.id, catalogo_ids=[item.id])
+    db_session.commit()
+
+    headers_dono = headers_de(dono, test_settings)
+    headers_colega = headers_de(colega, test_settings)
+
+    def preencher(visita: dict[str, object], headers: dict[str, str], obs: str) -> None:
+        ativs = visita["atividades"]
+        assert isinstance(ativs, list)
+        resposta = api_client.patch(
+            f"/api/v1/auditorias/{visita['id']}/atividades/{ativs[0]['id']}",
+            headers=headers,
+            json={"situacao": "SEM_IRREGULARIDADES", "observacao_resumo": obs},
+        )
+        assert resposta.status_code == 200, resposta.text
+
+    rascunho_alheio = abrir_auditoria(
+        api_client, headers_colega, categoria=categoria, filial=filial, data_inicio="2026-03-01"
+    )
+    preencher(rascunho_alheio, headers_colega, "Rascunho confidencial do colega")
+
+    concluido_alheio = abrir_auditoria(
+        api_client, headers_colega, categoria=categoria, filial=filial, data_inicio="2026-02-01"
+    )
+    preencher(concluido_alheio, headers_colega, "Relatório concluído do colega")
+    registro = db_session.get(Auditoria, concluido_alheio["id"])
+    assert registro is not None
+    registro.status = StatusAuditoria.CONCLUIDO
+    db_session.commit()
+
+    rascunho_proprio = abrir_auditoria(
+        api_client, headers_dono, categoria=categoria, filial=filial, data_inicio="2026-01-05"
+    )
+    preencher(rascunho_proprio, headers_dono, "Meu rascunho anterior")
+
+    atual = abrir_auditoria(
+        api_client, headers_dono, categoria=categoria, filial=filial, data_inicio="2026-06-10"
+    )
+    atividades = atual["atividades"]
+    assert isinstance(atividades, list)
+
+    resposta = api_client.get(
+        f"/api/v1/auditorias/{atual['id']}/atividades/{atividades[0]['id']}/historico-visitas",
+        headers=headers_dono,
+    )
+
+    assert resposta.status_code == 200, resposta.text
+    observacoes = {v["observacao_resumo"] for v in resposta.json()["visitas"]}
+    assert "Rascunho confidencial do colega" not in observacoes
+    assert "Relatório concluído do colega" in observacoes
+    assert "Meu rascunho anterior" in observacoes
