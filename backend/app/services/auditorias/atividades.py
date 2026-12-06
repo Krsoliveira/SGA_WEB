@@ -18,6 +18,7 @@ from app.schemas.auditorias import (
 )
 from app.services.auditorias.alcance import (
     carregar_auditoria_resumo_no_alcance,
+    equipe_do_ator,
     recarregar_auditoria_completa,
 )
 
@@ -166,6 +167,9 @@ def obter_historico_visitas_atividade(
         filial_id=auditoria.filial_id,
         catalogo_atividade_uuid=atividade.catalogo_atividade_uuid,
         excluir_auditoria_id=auditoria.id,
+        usuario_id=ator.id,
+        role=ator.role,
+        equipe_ids=equipe_do_ator(session, ator),
         limite=2,
     )
     return HistoricoVisitasAtividadeOutput(
