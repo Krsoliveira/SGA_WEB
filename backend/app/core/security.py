@@ -21,6 +21,7 @@ MENSAGEM_CREDENCIAIS_INVALIDAS = "Credenciais inválidas."
 class TokenPayload:
     usuario_id: int
     role: Role
+    token_version: int
     issued_at: datetime
     expires_at: datetime
 
@@ -47,9 +48,10 @@ def criar_access_token(
     usuario_id: int,
     role: Role,
     settings: Settings,
+    token_version: int = 0,
     agora: datetime | None = None,
 ) -> tuple[str, int]:
-    """Emite JWT assinado com expiração explícita e retorna (token, expires_in_seconds)."""
+    """Emite JWT assinado com iss, aud, versao (tv) e expiração explícita."""
     instante_atual = agora or datetime.now(UTC)
     expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
     expira_em = instante_atual + expires_delta
@@ -57,6 +59,9 @@ def criar_access_token(
     claims = {
         "sub": str(usuario_id),
         "role": str(role),
+        "tv": token_version,
+        "iss": settings.jwt_issuer,
+        "aud": settings.jwt_audience,
         "iat": int(instante_atual.timestamp()),
         "exp": int(expira_em.timestamp()),
     }
@@ -69,19 +74,22 @@ def criar_access_token(
 
 
 def decodificar_access_token(token: str, settings: Settings) -> TokenPayload:
-    """Valida assinatura, expiração e formato estrutural do JWT."""
+    """Valida assinatura, iss, aud, expiração e formato estrutural do JWT."""
     try:
         payload = jwt.decode(
             token,
             settings.jwt_secret_key.get_secret_value(),
             algorithms=[settings.jwt_algorithm],
-            options={"require": ["sub", "role", "iat", "exp"]},
+            issuer=settings.jwt_issuer,
+            audience=settings.jwt_audience,
+            options={"require": ["sub", "role", "tv", "iss", "aud", "iat", "exp"]},
         )
     except InvalidTokenError as exc:
         raise NaoAutenticadoError("Sessão inválida ou expirada. Faça login novamente.") from exc
 
     sub_raw = payload.get("sub")
     role_raw = payload.get("role")
+    tv_raw = payload.get("tv")
     iat_raw = payload.get("iat")
     exp_raw = payload.get("exp")
 
@@ -97,12 +105,16 @@ def decodificar_access_token(token: str, settings: Settings) -> TokenPayload:
     except ValueError as exc:
         raise NaoAutenticadoError("Perfil de acesso inválido no token.") from exc
 
+    if not isinstance(tv_raw, int) or isinstance(tv_raw, bool) or tv_raw < 0:
+        raise NaoAutenticadoError("Versão de credencial inválida no token.")
+
     if not isinstance(iat_raw, int) or not isinstance(exp_raw, int):
         raise NaoAutenticadoError("Carimbos de tempo inválidos no token.")
 
     return TokenPayload(
         usuario_id=usuario_id,
         role=role,
+        token_version=tv_raw,
         issued_at=datetime.fromtimestamp(iat_raw, tz=UTC),
         expires_at=datetime.fromtimestamp(exp_raw, tz=UTC),
     )

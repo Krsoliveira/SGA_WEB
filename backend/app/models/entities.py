@@ -37,12 +37,18 @@ from app.models.base import Base, utc_now
 
 class Usuario(Base):
     __tablename__ = "usuarios"
+    __table_args__ = (
+        CheckConstraint("token_version >= 0", name="ck_usuarios_token_version_nao_negativo"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     codigo: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     nome_completo: Mapped[str] = mapped_column(String(120), nullable=False)
     username: Mapped[str] = mapped_column(String(60), unique=True, nullable=False)
     senha_hash: Mapped[str] = mapped_column(String(256), nullable=False)
+    token_version: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
     role: Mapped[Role] = mapped_column(
         Enum(Role, native_enum=False, length=20),
         default=Role.AUDITOR,

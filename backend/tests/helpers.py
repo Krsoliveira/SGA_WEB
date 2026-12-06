@@ -153,7 +153,12 @@ def criar_pop(
 
 
 def headers_de(usuario: Usuario, settings: Settings) -> dict[str, str]:
-    token, _ = criar_access_token(usuario_id=usuario.id, role=usuario.role, settings=settings)
+    token, _ = criar_access_token(
+        usuario_id=usuario.id,
+        role=usuario.role,
+        token_version=usuario.token_version,
+        settings=settings,
+    )
     return {"Authorization": f"Bearer {token}"}
 
 
