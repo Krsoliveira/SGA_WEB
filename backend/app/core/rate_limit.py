@@ -87,3 +87,4 @@ class SlidingWindowRateLimiter:
 
 
 login_rate_limiter = SlidingWindowRateLimiter()
+password_change_rate_limiter = SlidingWindowRateLimiter()
