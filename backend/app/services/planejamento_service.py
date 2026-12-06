@@ -13,6 +13,7 @@ from app.domain.calendario import (
     trimestre_da_data,
 )
 from app.domain.enums import SituacaoCronograma, StatusAuditoria
+from app.domain.policies import exigir_alcance_sobre_auditoria
 from app.models.base import utc_now
 from app.models.entities import CronogramaVisita, Filial, PlanejamentoAnualUnidade, Usuario
 from app.repositories.cadastros_repo import buscar_filial_por_id
@@ -37,6 +38,7 @@ from app.schemas.planejamento import (
     MatrizPlanejamentoAnualOutput,
     PlanejamentoUpsertRequest,
 )
+from app.services.auditorias.alcance import equipe_do_ator
 
 
 def _montar_linha_planejamento(
@@ -91,13 +93,22 @@ def _validar_auditor_lider(session: Session, auditor_lider_id: int | None) -> No
 def _validar_auditoria_da_filial(
     session: Session,
     *,
+    ator: Usuario,
     filial_id: int,
     auditoria_id: int | None,
 ) -> None:
     if auditoria_id is None:
         return
     auditoria = buscar_auditoria_por_id(session, auditoria_id)
-    if auditoria is None or auditoria.filial_id != filial_id:
+    if auditoria is None:
+        raise RegraDeNegocioError("A auditoria informada não pertence à filial da visita.")
+    exigir_alcance_sobre_auditoria(
+        usuario_id=ator.id,
+        usuario_role=ator.role,
+        equipe_ids=equipe_do_ator(session, ator),
+        realizado_por_id=auditoria.realizado_por_id,
+    )
+    if auditoria.filial_id != filial_id:
         raise RegraDeNegocioError("A auditoria informada não pertence à filial da visita.")
 
 
@@ -245,6 +256,7 @@ def criar_visita_cronograma(
     _validar_auditor_lider(session, dados.auditor_lider_id)
     _validar_auditoria_da_filial(
         session,
+        ator=ator,
         filial_id=dados.filial_id,
         auditoria_id=dados.auditoria_id,
     )
@@ -340,6 +352,7 @@ def atualizar_visita_cronograma(
     if "auditoria_id" in campos:
         _validar_auditoria_da_filial(
             session,
+            ator=ator,
             filial_id=visita.filial_id,
             auditoria_id=dados.auditoria_id,
         )
