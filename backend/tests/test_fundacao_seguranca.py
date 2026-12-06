@@ -69,15 +69,22 @@ def test_health_retorna_200_e_cabecalhos_de_seguranca() -> None:
     assert resposta.headers["X-Frame-Options"] == "DENY"
     assert resposta.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert resposta.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+    assert (
+        resposta.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
+    )
+    assert resposta.headers["Cache-Control"] == "no-store"
     assert "Strict-Transport-Security" not in resposta.headers
 
 
-def test_security_headers_middleware_asgi_producao_e_preservacao_de_cabecalhos() -> None:
+def test_security_headers_middleware_asgi_producao_staging_docs_e_preservacao() -> None:
     app = create_app(build_test_settings(environment="production", debug=False))
 
     @app.get("/api/v1/probe/header-custom")
     def rota_header_custom() -> JSONResponse:
-        return JSONResponse({"ok": True}, headers={"X-Frame-Options": "SAMEORIGIN"})
+        return JSONResponse(
+            {"ok": True},
+            headers={"X-Frame-Options": "SAMEORIGIN", "Cache-Control": "private, max-age=60"},
+        )
 
     with TestClient(app) as client:
         resposta = client.get("/api/v1/probe/header-custom")
@@ -85,9 +92,22 @@ def test_security_headers_middleware_asgi_producao_e_preservacao_de_cabecalhos()
     assert resposta.status_code == 200
     assert resposta.headers["X-Content-Type-Options"] == "nosniff"
     assert resposta.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert resposta.headers["Cache-Control"] == "private, max-age=60"
     assert resposta.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert resposta.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+    assert (
+        resposta.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
+    )
     assert resposta.headers["Strict-Transport-Security"] == "max-age=63072000; includeSubDomains"
+
+    with TestClient(create_app(build_test_settings(environment="staging", debug=False))) as stg:
+        resp_stg = stg.get("/api/v1/health")
+    assert resp_stg.headers["Strict-Transport-Security"] == "max-age=63072000; includeSubDomains"
+
+    with TestClient(create_app(build_test_settings(environment="test"))) as dev_client:
+        resp_docs = dev_client.get("/api/v1/docs")
+    assert resp_docs.status_code == 200
+    assert "Content-Security-Policy" not in resp_docs.headers
 
 
 def test_build_engine_configura_pool_postgresql_e_suporta_sqlite() -> None:
