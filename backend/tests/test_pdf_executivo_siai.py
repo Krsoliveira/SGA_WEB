@@ -10,6 +10,7 @@ from app.pdf.relatorio_pdf import (
     AtividadePdf,
     RelatorioPdf,
     gerar_pdf_relatorio,
+    subtitulo_relatorio,
     texto_seguro,
 )
 from tests.helpers import (
@@ -26,6 +27,12 @@ CARACTERES_ESPECIAIS = 'Teste <tag> & "aspas" > fechamento'
 def test_texto_seguro_escapa_todos_caracteres_especiais_xml() -> None:
     resultado = texto_seguro('A < B > C & "D"')
     assert resultado == "A &lt; B &gt; C &amp; &quot;D&quot;"
+
+
+def test_subtitulo_relatorio_nao_contem_sigla_interna() -> None:
+    subtitulo = subtitulo_relatorio("2026.0101")
+    assert subtitulo == "Sistema de Gestão de Auditorias | Código 2026.0101"
+    assert "SIAI" not in subtitulo
 
 
 def test_gerar_pdf_relatorio_siai_completo_paisagem_e_escape_xml() -> None:

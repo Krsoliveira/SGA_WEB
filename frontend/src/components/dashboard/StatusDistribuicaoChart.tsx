@@ -307,8 +307,8 @@ export function StatusDistribuicaoChart({
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: 0.75,
+              gridTemplateColumns: '1fr',
+              gap: 0.6,
             }}
           >
             {segmentos.map((seg) => {
@@ -326,7 +326,7 @@ export function StatusDistribuicaoChart({
                     justifyContent: 'space-between',
                     gap: 0.75,
                     px: 1,
-                    py: 0.65,
+                    py: 0.55,
                     borderRadius: '10px',
                     border: '1px solid',
                     borderColor: ativo ? seg.cor : 'rgba(255, 255, 255, 0.07)',

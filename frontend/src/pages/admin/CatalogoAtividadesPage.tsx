@@ -162,7 +162,7 @@ function CamposPtaAbas({
         <Tab
           id={`${idPrefixo}-tab-1`}
           aria-controls={`${idPrefixo}-panel-1`}
-          label="Textos-Modelo (SIAI)"
+          label="Textos-Modelo (Passo a passo)"
         />
       </Tabs>
 
@@ -525,8 +525,8 @@ export function CatalogoAtividadesPage() {
         Atividades padrão (catálogo PTA)
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: '85ch' }}>
-        Cadastre aqui os Programas de Trabalho de Auditoria (PTA) reutilizáveis com seus
-        textos-modelo SIAI. Cada item pertence a um <strong>tipo de negócio</strong> — use{' '}
+        Cadastre aqui os Programas de Trabalho de Auditoria reutilizáveis com seus textos-modelo e
+        passo a passo. Cada item pertence a um <strong>tipo de negócio</strong> — use{' '}
         <strong>GERAL</strong> para atividades comuns a todas as unidades. Depois, vincule o pacote
         em{' '}
         <Link component={RouterLink} to="/admin/filiais">

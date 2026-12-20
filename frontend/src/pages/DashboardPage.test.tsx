@@ -160,6 +160,13 @@ describe('DashboardPage', () => {
     expect(screen.getByText(/R\$\s*12\.500,00/)).toBeInTheDocument()
     expect(screen.getByText('4,5')).toBeInTheDocument()
     expect(screen.getByText('2,4')).toBeInTheDocument()
+
+    const cardGrafico = screen
+      .getByText('Distribuição por etapa da auditoria')
+      .closest('.MuiCard-root') as HTMLElement
+    for (const rotulo of ['Em elaboração', 'Pendente de revisão', 'Aprovados', 'Concluídos']) {
+      expect(within(cardGrafico).getByRole('button', { name: new RegExp(rotulo, 'i') })).toBeInTheDocument()
+    }
   })
 
   it('filtra a tabela ao clicar na legenda do gráfico e limpa o filtro ao clicar novamente', async () => {

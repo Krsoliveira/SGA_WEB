@@ -1,4 +1,4 @@
-"""Geração do relatório executivo de auditoria (SIAI) em PDF, stateless e com escape XML."""
+"""Geração do relatório executivo de auditoria em PDF, stateless e com escape XML."""
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -477,6 +477,11 @@ def _bloco_assinatura(relatorio: RelatorioPdf, estilos: dict[str, ParagraphStyle
     return KeepTogether([Spacer(1, 8 * mm), tabela])
 
 
+def subtitulo_relatorio(codigo_relatorio: str) -> str:
+    """Retorna o subtítulo institucional exibido no cabeçalho do PDF executivo."""
+    return f"Sistema de Gestão de Auditorias | Código {texto_seguro(codigo_relatorio)}"
+
+
 def gerar_pdf_relatorio(relatorio: RelatorioPdf) -> bytes:
     """Renderiza o relatório executivo em memória; todo o estado vive nas variáveis locais."""
     estilos = _estilos()
@@ -510,8 +515,7 @@ def gerar_pdf_relatorio(relatorio: RelatorioPdf) -> bytes:
     elementos: list[Flowable] = [
         Paragraph("Relatório Executivo de Auditoria", estilos["titulo"]),
         Paragraph(
-            "SIAI — Sistema de Gestão de Auditorias | Código "
-            f"{texto_seguro(relatorio.codigo_relatorio)}",
+            subtitulo_relatorio(relatorio.codigo_relatorio),
             estilos["subtitulo"],
         ),
         _tabela_capa(relatorio, estilos),

@@ -17,7 +17,7 @@ from app.schemas.gestao_siai import (
 )
 from app.services import gestao_siai_service
 
-router = APIRouter(tags=["Gestão SIAI"])
+router = APIRouter(tags=["Pendências e Recuperações"])
 
 AuditoriaId = Annotated[int, Path(gt=0)]
 PendenciaId = Annotated[int, Path(gt=0)]

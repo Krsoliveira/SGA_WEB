@@ -96,7 +96,7 @@ export function AtividadesAuditoriaSection({ token, auditoria, role }: Props) {
         Atividades ({auditoria.atividades.length})
       </Typography>
       <Alert severity="info" sx={{ mb: 2 }}>
-        Preencha as colunas SIAI e defina a situação de cada atividade; não conformidade,
+        Preencha os campos de execução e defina a situação de cada atividade; não conformidade,
         recomendação e plano de ação são obrigatórios na submissão quando houver ressalva ou
         irregularidade.
       </Alert>

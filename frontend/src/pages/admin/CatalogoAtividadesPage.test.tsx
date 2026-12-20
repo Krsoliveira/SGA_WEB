@@ -172,7 +172,7 @@ describe('CatalogoAtividadesPage', () => {
     })
   })
 
-  it('PR-3 PTA: edita teste_modelo na aba Textos-Modelo (SIAI), consulta histórico e baixa PDF PTA001', async () => {
+  it('PR-3 PTA: edita teste_modelo na aba Textos-Modelo (Passo a passo), consulta histórico e baixa PDF PTA001', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -209,7 +209,7 @@ describe('CatalogoAtividadesPage', () => {
 
       await user.click(screen.getByRole('button', { name: 'Editar Conferência de caixa' }))
       const dialogEdicao = screen.getByRole('dialog', { name: /Editar atividade do catálogo/i })
-      await user.click(within(dialogEdicao).getByRole('tab', { name: 'Textos-Modelo (SIAI)' }))
+      await user.click(within(dialogEdicao).getByRole('tab', { name: 'Textos-Modelo (Passo a passo)' }))
 
       const campoTesteModelo = within(dialogEdicao).getByLabelText('Testes realizados (modelo)')
       await user.clear(campoTesteModelo)
