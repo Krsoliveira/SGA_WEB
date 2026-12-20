@@ -335,7 +335,11 @@ copy .env.example .env
 # No Windows, mantenha POSTGRES_PORT=5433 se a porta 5432 estiver reservada.
 
 .\scripts\dev.ps1 -SeedAdmin
+
+# (Opcional) Popular dados 100% fictícios para demonstração (idempotente):
+.\backend\.venv\Scripts\python.exe scripts\seed-demo-cadastros.py
 ```
+> O seed de demonstração cria 4 unidades, 3 usuários fictícios (`rafael.monteiro`, `camila.ferreira`, `lucas.andrade`), 8 auditorias nos 4 estados, revisão item a item, pendências, recuperações financeiras, planejamento anual e cronograma usando `SGA_DEMO_SENHA` (ou `SGA_ADMIN_SENHA`) do `.env`. Ele é bloqueado automaticamente quando `ENVIRONMENT=production`.
 
 - **Interface:** http://localhost:5173/
 - **API / Swagger (dev):** http://127.0.0.1:8000/api/v1/docs
