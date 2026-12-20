@@ -133,6 +133,7 @@ O pipeline [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) valida cada 
 - **Testes reais com PostgreSQL 17:** matriz Python `3.12` e `3.13`, aplicação e validação das migrações Flyway em banco limpo, suíte `pytest` (domínio, integração HTTP e cenários de abuso/IDOR) com cobertura mínima de **90% de branches**.
 - **Frontend:** `tsc -b --noEmit`, `oxlint --deny-warnings`, `npm audit --audit-level=high`, **SBOM CycloneDX**, testes de componentes com **Vitest + Testing Library** e build de produção com **Vite**.
 - **Containers:** build multi-stage dos Dockerfiles (`backend/Dockerfile` e `frontend/Dockerfile`) com verificação explícita de execução **não-root**.
+- **Cadeia de suprimentos (SBOM):** todas as GitHub Actions são fixadas por **SHA completo** nos workflows, com validação `jq` de SBOM não vazia no CI, publicação anexada às releases em [`.github/workflows/release.yml`](./.github/workflows/release.yml) (tags `v*.*.*`) e varredura semanal agendada de CVEs (`high`/`critical`) via Grype em [`.github/workflows/sbom-scan-agendado.yml`](./.github/workflows/sbom-scan-agendado.yml), abrindo issue automaticamente em caso de falha.
 
 ## Como rodar localmente
 
