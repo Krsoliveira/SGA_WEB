@@ -75,6 +75,149 @@ flowchart LR
 | **Banco e migrações** | `backend/flyway/sql/` | Schema versionado no PostgreSQL 17 executado fora do `lifespan` da API (ADR-0006) |
 | **Frontend SPA** | `frontend/src/` | React 19, TypeScript, MUI, TanStack Query, React Router e tema escuro responsivo |
 
+### Modelo de dados (PostgreSQL 17 — V001 a V014)
+
+O schema versionado pelo **Flyway** possui **21 tabelas**, com integridade referencial, `CHECK` constraints, numeração anual persistida, trilha *append-only* e `UUID` imutável no catálogo para comparativo histórico entre visitas.
+
+```mermaid
+erDiagram
+    usuarios ||--o{ usuarios : "gerencia"
+    tipos_negocio ||--o{ filiais : "classifica"
+    tipos_negocio ||--o{ catalogo_atividades_padrao : "agrupa"
+    filiais ||--o{ filial_catalogo_padrao : "define_pacote"
+    catalogo_atividades_padrao ||--o{ filial_catalogo_padrao : "compoe_pacote"
+    catalogo_atividades_padrao ||--o{ catalogo_atividade_versoes : "versiona"
+    catalogo_atividades_padrao ||--o{ catalogo_atividade_peso_historico : "registra_peso"
+    usuarios ||--o{ catalogo_atividade_versoes : "altera"
+    usuarios ||--o{ catalogo_atividade_peso_historico : "ajusta"
+
+    categorias ||--o{ pops : "organiza"
+    usuarios ||--o{ pops : "redige"
+    pops ||--o{ passos_pop : "contem"
+
+    categorias ||--o{ auditorias : "classifica"
+    filiais ||--o{ auditorias : "recebe"
+    usuarios ||--o{ auditorias : "executa_ou_aprova"
+    auditorias ||--o{ auditoria_colaboradores : "equipe"
+    usuarios ||--o{ auditoria_colaboradores : "participa"
+    auditorias ||--o{ atividades_auditoria : "avalia"
+    pops ||--o{ atividades_auditoria : "origina"
+    catalogo_atividades_padrao ||--o{ atividades_auditoria : "instancia"
+    usuarios ||--o{ atividades_auditoria : "realiza"
+    atividades_auditoria ||--o{ atividade_anotacoes_revisao : "recebe_revisao"
+    usuarios ||--o{ atividade_anotacoes_revisao : "revisa_responde_le"
+    auditorias ||--o{ anexos_auditoria : "evidencias"
+    usuarios ||--o{ anexos_auditoria : "envia"
+    usuarios ||--o{ trilhas_auditoria : "gera_evento"
+
+    filiais ||--o{ pendencias_unidade : "acumula"
+    auditorias ||--o{ pendencias_unidade : "origina_ou_soluciona"
+    atividades_auditoria ||--o{ pendencias_unidade : "gera_pendencia"
+    usuarios ||--o{ pendencias_unidade : "registra"
+    filiais ||--o{ recuperacoes_financeiras : "recupera"
+    auditorias ||--o{ recuperacoes_financeiras : "apura"
+    atividades_auditoria ||--o{ recuperacoes_financeiras : "vincula"
+    usuarios ||--o{ recuperacoes_financeiras : "lanca"
+
+    filiais ||--o{ planejamento_anual_unidade : "meta_anual"
+    usuarios ||--o{ planejamento_anual_unidade : "atualiza_meta"
+    filiais ||--o{ cronograma_visitas : "agenda"
+    usuarios ||--o{ cronograma_visitas : "lidera_ou_cria"
+    auditorias ||--o{ cronograma_visitas : "executa_visita"
+
+    usuarios {
+        int id PK
+        string codigo UK
+        string username UK
+        string role
+        int token_version
+        bool ativo
+        int gerente_id FK
+    }
+    filiais {
+        int id PK
+        int codigo UK
+        string nome UK
+        string cidade
+        string uf
+        string centro_custo
+        int tipo_negocio_id FK
+    }
+    catalogo_atividades_padrao {
+        int id PK
+        uuid uuid UK
+        int versao
+        decimal peso
+        bool ativa
+        int tipo_negocio_id FK
+    }
+    auditorias {
+        int id PK
+        string codigo_relatorio UK
+        int ano_exercicio
+        string status
+        decimal nota_final
+        int filial_id FK
+        int categoria_id FK
+        int realizado_por_id FK
+        int aprovado_por_id FK
+    }
+    atividades_auditoria {
+        int id PK
+        int auditoria_id FK
+        uuid catalogo_atividade_uuid
+        string situacao
+        decimal horas_gastas
+    }
+    atividade_anotacoes_revisao {
+        int id PK
+        int atividade_id FK
+        string situacao
+        datetime lido_em
+    }
+    pendencias_unidade {
+        int id PK
+        int filial_id FK
+        int auditoria_origem_id FK
+        string situacao
+        bool reincidente
+    }
+    recuperacoes_financeiras {
+        int id PK
+        int filial_id FK
+        int auditoria_id FK
+        decimal valor
+        date data_recuperacao
+    }
+    planejamento_anual_unidade {
+        int id PK
+        int ano
+        int filial_id FK
+        int t1_planejado
+        int t2_planejado
+        int t3_planejado
+        int t4_planejado
+    }
+    cronograma_visitas {
+        int id PK
+        int ano
+        int trimestre
+        int filial_id FK
+        string situacao
+    }
+    sequencias_relatorio_anual {
+        int ano PK
+        int ultimo_numero
+    }
+    trilhas_auditoria {
+        int id PK
+        string entidade
+        int entidade_id
+        string acao
+        int ator_id FK
+    }
+```
+
 ## Fluxo de estados e matriz de autorização (ADR-0002)
 
 ### Máquina de estados do relatório de auditoria
@@ -83,12 +226,31 @@ Nenhum endpoint genérico (`PATCH`/`PUT`) aceita alteração direta de `status`.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> EM_ELABORACAO: Abrir auditoria<br/>(número YYYY.NNNN imutável)
-    EM_ELABORACAO --> PENDENTE_REVISAO: POST /submeter<br/>(≥ 1 atividade, 0 pendentes,<br/>NC + recomendação quando exigido)
-    PENDENTE_REVISAO --> EM_ELABORACAO: POST /rejeitar<br/>(MANAGER/ADMIN + notas_revisao)
-    PENDENTE_REVISAO --> APROVADO: POST /aprovar<br/>(segregação: revisor ≠ responsável)
-    APROVADO --> CONCLUIDO: POST /concluir<br/>(contexto_apresentacao obrigatório)
-    CONCLUIDO --> [*]: Registro imutável
+    state "Relatório de Auditoria" as Auditoria {
+        [*] --> EM_ELABORACAO: Abrir (YYYY.NNNN UTC)
+        EM_ELABORACAO --> PENDENTE_REVISAO: POST /submeter
+        PENDENTE_REVISAO --> EM_ELABORACAO: POST /rejeitar (notas_revisao)
+        PENDENTE_REVISAO --> APROVADO: POST /aprovar (revisor != responsável)
+        APROVADO --> CONCLUIDO: POST /concluir (contexto)
+        CONCLUIDO --> [*]: Imutável
+    }
+
+    state "Revisão Item a Item" as Revisao {
+        [*] --> ABERTA: Revisor registra apontamento
+        ABERTA --> RESPONDIDA: Auditor responde
+        ABERTA --> SANADA: Revisor sana
+        RESPONDIDA --> SANADA: Revisor valida e sana
+        SANADA --> [*]
+    }
+
+    state "POP (Procedimento)" as POP {
+        [*] --> RASCUNHO
+        RASCUNHO --> PENDENTE_REVISAO_POP: Submeter
+        PENDENTE_REVISAO_POP --> PUBLICADO: Publicar
+        PENDENTE_REVISAO_POP --> RASCUNHO: Devolver
+        PUBLICADO --> ARQUIVADO: Arquivar
+        ARQUIVADO --> [*]: Histórico preservado
+    }
 ```
 
 - **Bloqueio por estado:** atividades e anexos só podem ser criados, editados ou removidos enquanto a auditoria está `EM_ELABORACAO`.
@@ -134,6 +296,29 @@ O pipeline [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) valida cada 
 - **Frontend:** `tsc -b --noEmit`, `oxlint --deny-warnings`, `npm audit --audit-level=high`, **SBOM CycloneDX**, testes de componentes com **Vitest + Testing Library** e build de produção com **Vite**.
 - **Containers:** build multi-stage dos Dockerfiles (`backend/Dockerfile` e `frontend/Dockerfile`) com verificação explícita de execução **não-root**.
 - **Cadeia de suprimentos (SBOM):** todas as GitHub Actions são fixadas por **SHA completo** nos workflows, com validação `jq` de SBOM não vazia no CI, publicação anexada às releases em [`.github/workflows/release.yml`](./.github/workflows/release.yml) (tags `v*.*.*`) e varredura semanal agendada de CVEs (`high`/`critical`) via Grype em [`.github/workflows/sbom-scan-agendado.yml`](./.github/workflows/sbom-scan-agendado.yml), abrindo issue automaticamente em caso de falha.
+
+```mermaid
+flowchart LR
+    PUSH["Push / Pull Request"] --> BE_Q["qualidade-e-seguranca<br/>Gitleaks · Ruff+Bandit<br/>Mypy strict · pip-audit · SBOM"]
+    PUSH --> FE_Q["frontend-qualidade<br/>tsc · Oxlint · npm audit<br/>SBOM · Vitest · Vite Build"]
+    BE_Q --> PG["backend-postgres-testes<br/>Python 3.12 / 3.13 · PG 17<br/>Flyway · pytest >= 90% branch"]
+    BE_Q --> DK["docker-build-check<br/>Multi-stage non-root"]
+    FE_Q --> DK
+
+    TAG["Tag v*.*.*"] --> REL["release.yml<br/>SBOM Backend + Frontend<br/>GitHub Release Assets"]
+    CRON["Cron semanal<br/>(seg 06:00 UTC)"] --> SCAN["sbom-scan-agendado.yml<br/>Grype high/critical<br/>Issue automática se falhar"]
+    REL -.->|"baixa *.cdx.json"| SCAN
+```
+
+### Métricas verificadas
+
+| Indicador | Valor atual |
+|-----------|-------------|
+| Testes backend (`pytest`) | `110 passed, 1 skipped` (catraca mínima de **90%** branch coverage no CI) |
+| Testes frontend (Vitest + RTL) | `11` suítes / `35` testes aprovados |
+| Análise estática | `0` erros no Mypy (`strict`), `0` warnings no Oxlint, `0` falhas no Ruff |
+| Migrações versionadas | `14` scripts Flyway (`V001`–`V014`, 21 tabelas) |
+| Workflows e segurança | `3` workflows · `19` referências de GitHub Actions fixadas por SHA completo |
 
 ## Como rodar localmente
 

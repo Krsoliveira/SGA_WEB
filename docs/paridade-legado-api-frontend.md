@@ -1,130 +1,112 @@
 # Mapa de paridade — referência histórica Flask × API `/api/v1` × React
 
-Referência para planejar issues do frontend. O **código Flask da raiz foi removido**; este documento mantém o inventário funcional da migração.  
-**Legenda:** ✅ pronto · ⚠️ parcial ou comportamento diferente · ❌ ausente · — não aplicável.
+Inventário funcional da migração concluída do sistema legado Flask para a stack FastAPI + PostgreSQL 17 + React 19 (pós-`V014` e release `v1.0.0`). O **código Flask legado foi removido do repositório**.  
+**Legenda:** ✅ pronto · ⚠️ comportamento intencionalmente diferente ou parcial · ❌ ausente · — não aplicável.
 
 ## Resumo executivo
 
 | Camada | Situação |
 |--------|----------|
-| **API FastAPI** | Núcleo operacional **implementado** (auth, cadastros, POPs, auditorias completas, anexos, PDF, dashboard). Alguns comportamentos do Flask **não são replicados** de propósito (exclusão física de relatório/categoria). |
-| **Frontend React** | **Fundação:** login + dashboard (KPIs + tabela). **~15%** da paridade de telas Flask. |
-| **Flask legado** | **Removido do repositório** (issue #9). Tabela abaixo = histórico para paridade de telas. |
+| **API FastAPI (`/api/v1`)** | **Concluída** para o fluxo operacional, revisões item a item, pendências, recuperações financeiras, planejamento anual, cronograma, anexos, PDF executivo, catálogo versionado e POPs. |
+| **Frontend React 19** | **Operacional completo** para login, perfil/senha, dashboard Bento, listagem filtrável/paginada, detalhe em 5 abas com revisão item a item e evidências, pendências/recuperações, planejamento/cronograma e todos os cadastros administrativos. Resta apenas UI dedicada para POPs (backlog opcional). |
+| **Flask legado** | **Removido** da árvore e purgado do histórico (`gerenciador.db`, `database.py`, `static/images/background.jpg`). |
 
 ```text
-Flask (telas)          API v1                 Frontend (hoje)
-─────────────          ──────                 ───────────────
-login          ──────► POST /auth/login      ✅ LoginPage
-dashboard      ──────► GET /dashboard/resumo   ✅ KPIs
-               ──────► GET /auditorias        ✅ tabela
-relatorio/*    ──────► GET/PATCH + fluxo       ❌
-admin/*        ──────► /usuarios, cadastros,   ❌
-                       /pops
+Fluxo                   API v1                                    Frontend (React 19)
+─────────────           ──────                                    ───────────────────
+login / senha     ────► POST /auth/login · PATCH /perfil/senha    ✅ LoginPage · PerfilSenhaPage
+dashboard         ────► GET /dashboard/resumo · GET /auditorias   ✅ DashboardPage (Bento + gráfico)
+auditoria/*       ────► GET/PATCH + submeter/aprovar/rejeitar/    ✅ AuditoriaDetalhePage (5 abas)
+                        concluir · atividades · anexos · pdf
+revisão item      ────► .../atividades/{id}/anotacoes/*           ✅ AnotacoesRevisaoDialog
+pendências/recup. ────► /pendencias · /recuperacoes               ✅ PendenciasRecuperacoesPage
+planejamento      ────► /planejamento-anual · /cronograma         ✅ PlanejamentoCronogramaPage
+cadastros admin/* ────► /usuarios · /filiais · /categorias ·      ✅ /admin/* (5 telas completas)
+                        /tipos-negocio · /catalogo-atividades-padrao
+pops              ────► /pops/* (ciclo completo + passos)         ❌ UI dedicada (backlog opcional)
 ```
 
-## 1. Autenticação e sessão
+## 1. Autenticação, sessão e perfil
 
-| Funcionalidade (Flask) | API | Frontend |
-|------------------------|-----|----------|
-| Login formulário | ✅ `POST /auth/login` | ✅ |
-| Logout | — (JWT: descartar token) | ⚠️ botão sai; sem endpoint |
-| Sessão servidor | — (stateless JWT) | ✅ `sessionStorage` |
-| Alterar própria senha | ✅ `PATCH /perfil/senha` | ❌ |
-| Editar próprio perfil (nome, etc.) | ⚠️ só admin via `PATCH /usuarios/{id}` | ❌ |
-| Rate limit login | ✅ por IP | — (transparente) |
+| Funcionalidade | API | Frontend |
+|----------------|-----|----------|
+| Login | ✅ `POST /auth/login` | ✅ `LoginPage` |
+| Logout | — (JWT stateless; revogação via `token_version`) | ✅ botão sair descarta token |
+| Sessão | ✅ JWT Bearer com `iss`/`aud`/`tv` (ADR-0009) | ✅ `sessionStorage` |
+| Alterar própria senha | ✅ `PATCH /perfil/senha` (rate limit + revoga tokens) | ✅ `PerfilSenhaPage` |
+| Editar próprio perfil (nome, etc.) | ⚠️ apenas `ADMIN` via `PATCH /usuarios/{id}` | ✅ `UsuariosPage` |
+| Rate limit login e troca de senha | ✅ por IP remoto confiável (`429` + `Retry-After`) | — (transparente) |
 
 ## 2. Dashboard e listagem de auditorias
 
-| Funcionalidade (Flask) | API | Frontend |
-|------------------------|-----|----------|
-| KPIs por status | ✅ `GET /dashboard/resumo` | ✅ cards clicáveis |
-| Lista de relatórios | ✅ `GET /auditorias` (paginação, filtros) | ⚠️ lista sem filtros de filial/categoria/busca |
-| **Novo relatório** (modal categoria + filial) | ✅ `POST /auditorias` | ❌ |
-| Abrir detalhe do relatório | ✅ `GET /auditorias/{id}` | ❌ (sem link na tabela) |
-| Excluir relatório (Admin/Manager) | ❌ **sem** `DELETE` auditoria (regra ADR: rastreabilidade) | ❌ |
-| Atalho “Gerir Manuais” (POPs) | ✅ API `/pops` | ❌ |
+| Funcionalidade | API | Frontend |
+|----------------|-----|----------|
+| KPIs por status e gestão | ✅ `GET /dashboard/resumo` (totais, pendências, recuperado) | ✅ cards clicáveis + gráfico SVG |
+| Lista paginada e filtrável | ✅ `GET /auditorias` (`status`, `filial_id`, `categoria_id`, `busca`) | ✅ filtros, debounce e paginação |
+| Nova auditoria | ✅ `POST /auditorias` (numeração `YYYY.NNNN` persistida) | ✅ `NovaAuditoriaDialog` |
+| Abrir detalhe do relatório | ✅ `GET /auditorias/{id}` | ✅ link na tabela |
+| Excluir relatório | ⚠️ **sem** `DELETE` (regra ADR-0002: rastreabilidade) | — |
 
-## 3. Relatório (detalhe, workflow, atividades)
+## 3. Relatório (detalhe, workflow, revisão, evidências e PDF)
 
-| Funcionalidade (Flask) | API | Frontend |
-|------------------------|-----|----------|
-| Tela do relatório + atividades | ✅ detalhe com `atividades[]` | ❌ |
-| Editar datas/meta do relatório | ✅ `PATCH /auditorias/{id}` (sem `status`) | ❌ |
-| Adicionar atividade manual | ✅ `POST .../atividades` | ❌ |
-| Editar atividade (situação, NC, recomendação) | ✅ `PATCH .../atividades/{id}` | ❌ |
-| Remover atividade | ✅ `DELETE .../atividades/{id}` | ❌ |
-| Submeter / aprovar / rejeitar / concluir | ✅ endpoints dedicados | ❌ |
-| Override ADMIN na aprovação | ✅ corpo `justificativa_override` | ❌ |
-| Conclusão forçada ADMIN | ✅ `forcar_conclusao` + justificativa | ❌ |
-| Gerar PDF | ✅ `GET .../pdf` | ❌ |
-| Anexar evidência | ✅ `POST` multipart | ❌ |
-| Download anexo | ✅ download autenticado | ❌ |
-| Remover anexo | ✅ `DELETE` | ❌ |
+| Funcionalidade | API | Frontend |
+|----------------|-----|----------|
+| Tela do relatório em abas | ✅ `AuditoriaDetalheOutput` completo | ✅ 5 abas em `AuditoriaDetalhePage` |
+| Capa, equipe participante e textos | ✅ `PATCH /auditorias/{id}` (sem `status`) | ✅ `CapaEquipeSection` |
+| Execução em 8 colunas + extras catálogo | ✅ `POST/PATCH/DELETE .../atividades` | ✅ `AtividadesAuditoriaSection` |
+| Histórico das últimas visitas (mesma unidade) | ✅ `GET .../historico-visitas` | ✅ `HistoricoVisitasDialog` |
+| Revisão item a item (anotações) | ✅ `.../anotacoes` (`ABERTA → RESPONDIDA → SANADA`) | ✅ `AnotacoesRevisaoDialog` |
+| Submeter / aprovar / rejeitar / concluir | ✅ endpoints dedicados + segregação | ✅ `WorkflowAuditoriaSection` |
+| Override `ADMIN` / conclusão forçada | ✅ justificativa obrigatória auditada | ✅ suportado no workflow |
+| Nota `0–5`, plano de ação e comparativo | ✅ cálculo puro no domínio (ADR-0007) | ✅ `PlanoAcaoSection` · `ComparativoVisitaSection` |
+| Upload, download e remoção de evidências | ✅ stream 10 MB, assinatura mágica, UUID | ✅ `AnexosAuditoriaSection` |
+| Relatório executivo em PDF | ✅ `GET .../pdf` (paisagem, escape XML) | ✅ botão de download autenticado |
 
-## 4. Administração — usuários
+## 4. Gestão operacional (pós-V012 / V013)
 
-| Funcionalidade (Flask) | API | Frontend |
-|------------------------|-----|----------|
-| Listar usuários | ✅ `GET /usuarios` (paginado) | ❌ |
-| Criar usuário | ✅ `POST /usuarios` (ADMIN) | ❌ |
-| Editar usuário / papel / gerente | ✅ `PATCH /usuarios/{id}` | ❌ |
-| Resolver nome por código (`/api/get-user-name/...`) | ❌ **não** exposto na v1 | ❌ |
-| Auditor edita a si (Flask) | ⚠️ via mesmo PATCH com regras de papel | ❌ |
+| Funcionalidade | API | Frontend |
+|----------------|-----|----------|
+| Pendências da unidade e reincidência | ✅ `GET/POST/PATCH /pendencias` | ✅ `PendenciasRecuperacoesPage` |
+| Recuperações financeiras (R$) | ✅ `GET/POST/DELETE /recuperacoes` | ✅ aba na mesma página + KPI no dashboard |
+| Planejamento anual (matriz T1–T4) | ✅ `GET/PUT /planejamento-anual` | ✅ `PlanejamentoCronogramaPage` |
+| Cronograma de visitas | ✅ `GET/POST/PATCH/DELETE /cronograma` | ✅ aba `Cronograma de Visitas` |
 
-## 5. Administração — filiais e categorias
+## 5. Administração — usuários, cadastros e catálogo
 
-| Funcionalidade (Flask) | API | Frontend |
-|------------------------|-----|----------|
-| Listar / criar filial | ✅ | ❌ |
-| Editar filial | ✅ `PATCH /filiais/{id}` (`ativa`, nome, cidade) | ❌ |
-| **Deletar** filial | ❌ Flask deleta; API **desativa** (`ativa=false`) | ❌ |
-| Listar / criar categoria | ✅ | ❌ |
-| Editar categoria | ✅ `PATCH /categorias/{id}` | ❌ |
-| **Deletar** categoria | ❌ Flask deleta; API **desativa** | ❌ |
+| Funcionalidade | API | Frontend |
+|----------------|-----|----------|
+| Colaboradores (CRUD lógico + papel/gestor/redefinição senha) | ✅ `GET/POST/PATCH/DELETE /usuarios` | ✅ `UsuariosPage` |
+| Unidades/filiais + pacote padrão + dados de capa | ✅ `GET/POST/PATCH/DELETE /filiais` | ✅ `FiliaisPage` |
+| Categorias | ✅ `GET/POST/PATCH/DELETE /categorias` | ✅ `CategoriasPage` |
+| Tipos de negócio | ✅ `GET/POST/PATCH/DELETE /tipos-negocio` | ✅ `TiposNegocioPage` |
+| Catálogo de atividades (UUID, peso histórico, versões, passo a passo, PDF ficha) | ✅ `/catalogo-atividades-padrao/*` | ✅ `CatalogoAtividadesPage` |
 
 ## 6. POPs (manuais)
 
-| Funcionalidade (Flask) | API | Frontend |
-|------------------------|-----|----------|
-| Listagem POPs | ✅ `GET /pops` | ❌ |
-| Criar POP | ✅ `POST /pops` | ❌ |
-| Editor de passos (AJAX) | ✅ `PUT /pops/{id}/passos` | ❌ |
-| Submeter / publicar / devolver | ✅ POST dedicados | ❌ |
-| Arquivar / excluir (regras histórico) | ✅ `arquivar`, `DELETE` com política | ❌ |
-| Detalhe POP | ✅ `GET /pops/{id}` | ❌ |
+| Funcionalidade | API | Frontend |
+|----------------|-----|----------|
+| Listagem, criação e detalhe | ✅ `GET/POST /pops`, `GET /pops/{id}` | ❌ backlog opcional |
+| Editor de passos estruturados (texto puro) | ✅ `PUT /pops/{id}/passos` | ❌ backlog opcional |
+| Submeter / publicar / devolver / arquivar | ✅ endpoints dedicados | ❌ backlog opcional |
 
-## 7. Diferenças intencionais (não são “falta de API”)
+## 7. Diferenças intencionais em relação ao legado Flask
 
-| Tema | Legado Flask | Stack nova |
-|------|--------------|------------|
-| Exclusão de relatório | DELETE físico (Admin/Manager) | **Sem** exclusão; auditoria imutável em `CONCLUIDO` |
-| Exclusão filial/categoria | DELETE | Inativação (`ativa`) |
-| Autenticação | Sessão cookie + werkzeug | JWT Argon2 + RFC 9457 |
-| Uploads | Pasta `uploads/` pública por URL | UUID + download autorizado |
-| HTML em POPs | Mistura em templates | Texto puro estruturado (blocos) |
-| Banco | SQL Server | PostgreSQL 17 |
+| Tema | Legado Flask | Stack atual |
+|------|--------------|-------------|
+| Exclusão de relatório | `DELETE` físico | **Sem** exclusão; relatório imutável em `CONCLUIDO` |
+| Exclusão filial/categoria/usuário/catálogo | `DELETE` físico | Inativação lógica (`ativa`/`ativo = false`) |
+| Autenticação | Sessão cookie + werkzeug | Argon2id + JWT (`iss`/`aud`/`tv`) + RFC 9457 |
+| Uploads | Pasta pública por URL | UUID fora da raiz pública + download autorizado |
+| HTML em POPs | `\| safe` em templates | Texto puro estruturado (`TEXTO`, `ALERTA`, `TITULO_SECAO`) |
+| Banco e migrações | SQL Server / SQLite solto | PostgreSQL 17 + Flyway (`V001`–`V014`) |
 
-## 8. Roadmap sugerido (frontend + issues)
+## 8. Referências
 
-Ordem recomendada para aproximar paridade **sem** reabrir o Flask:
-
-1. **Dashboard completo** — [#3](https://github.com/Krsoliveira/sga-web-flask/issues/3)
-2. **Detalhe da auditoria** — [#4](https://github.com/Krsoliveira/sga-web-flask/issues/4)
-3. **PDF e anexos** — [#5](https://github.com/Krsoliveira/sga-web-flask/issues/5)
-4. **Cadastros** — [#6](https://github.com/Krsoliveira/sga-web-flask/issues/6)
-5. **POPs** — [#7](https://github.com/Krsoliveira/sga-web-flask/issues/7)
-6. **Usuários e perfil** — [#8](https://github.com/Krsoliveira/sga-web-flask/issues/8)
-7. ~~**Remover legado Flask**~~ — [#9](https://github.com/Krsoliveira/sga-web-flask/issues/9) **concluído**
-
-Outras issues: [#2](https://github.com/Krsoliveira/sga-web-flask/issues/2) (lições → ia-memory no fim do projeto).
-
-Cada bloco deve virar **issue GitHub** com critérios de aceite e `Closes #N` no PR (ver `docs/processo-entrega.md`).
-
-## 9. Onde validar a API hoje
-
-- OpenAPI: `GET /api/v1/docs` (com `ENVIRONMENT=development`).
-- Testes de comportamento: `pytest backend/tests` (fluxo, anexos, PDF, POPs, auth).
+- Repositório: [`Krsoliveira/SGA_WEB`](https://github.com/Krsoliveira/SGA_WEB)
+- Planejamento e status atual: [`planejamento-pendencias.md`](./planejamento-pendencias.md)
+- OpenAPI em desenvolvimento: `GET /api/v1/docs` (`ENVIRONMENT=development`)
+- Suíte de verificação: `pytest backend/tests` e `npm --prefix frontend test -- --run`
 
 ---
 
-*Última revisão alinhada ao backend na branch `docs/processo-governanca` e frontend fundação (login + dashboard).*
+*Atualizado em 2026-12-20 (pós-`V014`, release `v1.0.0`, fechamento da dívida técnica DT-05).*
