@@ -46,7 +46,7 @@ $DiretorioFrontend = Join-Path $Raiz 'frontend'
 Write-Host 'Gerando SBOM CycloneDX do frontend...'
 Push-Location $DiretorioFrontend
 try {
-    & npx --yes '@cyclonedx/cyclonedx-npm' --omit dev --output-format JSON --output-file '../artifacts/sbom/sbom-frontend.cdx.json'
+    & npx --yes '@cyclonedx/cyclonedx-npm' --omit dev --spec-version 1.5 --output-format JSON --output-file '../artifacts/sbom/sbom-frontend.cdx.json'
     if ($LASTEXITCODE -ne 0) {
         throw "Falha ao gerar SBOM do frontend com @cyclonedx/cyclonedx-npm (codigo $LASTEXITCODE)."
     }

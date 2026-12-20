@@ -79,7 +79,7 @@ jobs:
           npm ci
           mkdir -p ../artifacts/sbom
           SAIDA="../artifacts/sbom/sbom-frontend-${RELEASE_TAG}.cdx.json"
-          npx --yes @cyclonedx/cyclonedx-npm --omit dev --output-format JSON --output-file "$SAIDA"
+          npx --yes @cyclonedx/cyclonedx-npm --omit dev --spec-version 1.5 --output-format JSON --output-file "$SAIDA"
           jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' "$SAIDA"
 
       - name: Publicar assets de SBOM na GitHub Release
